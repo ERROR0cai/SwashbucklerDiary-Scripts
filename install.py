@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import extra_changes
+import achievement_recalculate
 from extra_changes import merge_locale, prepare_extra_changes
 from config_runtime import load_config, render_chart_template, cs_string
 
@@ -25,11 +26,12 @@ def configure(config):
     CHART_FILES = list(CHART_SOURCES)
     MINE, LOCALE, MAUI = (Path(paths[k]) for k in ('mine_page', 'locale', 'maui_project'))
     extra_changes.configure_paths(paths)
+    achievement_recalculate.configure_paths(paths)
     TIME, TIME_DIALOG, DATE = (Path(paths[k]) for k in ('time_picker', 'time_dialog', 'date_picker'))
     TEMPLATE_FILES = set(CHART_FILES) | {TIME, TIME_DIALOG, DATE}
     STATE_NAME = config['installer']['state_filename']
     FRAMEWORKS = ';'.join(config['frameworks']['targets'])
-    keys = ('charts', 'calibration', 'achievements', 'time', 'date', 'frameworks', 'screenshot_limit')
+    keys = ('charts', 'calibration', 'achievements', 'time', 'date', 'frameworks', 'screenshot_limit', 'achievement_recalculate')
     FEATURES = {str(i): (key, config['features'][key]) for i, key in enumerate(keys, 1)}
 
 
@@ -214,7 +216,7 @@ def ask_features():
         tokens = re.split(r'[,，\s]+', raw)
         if tokens and all(token in FEATURES for token in tokens):
             return {FEATURES[token][0] for token in tokens}
-        print('输入 1–7 的编号组合、A 或 0。')
+        print('输入 1–8 的编号组合、A 或 0。')
 
 
 def chart_menu(text, newline):
@@ -327,6 +329,10 @@ def prepare(project, package, selected):
                                       parse_json_with_trailing_commas, selected, False, CONFIG)
     for path, data in add_extra:
         add(path, data)
+    if 'achievement_recalculate' in selected:
+        for path, data in achievement_recalculate.prepare_achievement_recalculate(
+                project, read_utf8, encode, plan):
+            add(path, data)
     return plan
 
 

@@ -33,6 +33,10 @@ def load_config(path):
         for k in ("rcl_root", "mine_page", "locale", "maui_project", "achievement_page",
                   "achievement_data", "time_picker", "time_dialog", "date_picker"):
             relative_path(paths[k])
+        for k in ("mine_page_markup", "achievement_service", "achievement_interface"):
+            relative_path(paths[k])
+        require(isinstance(c["features"]["achievement_recalculate"], str) and
+                c["features"]["achievement_recalculate"], "features.achievement_recalculate")
         require(isinstance(paths["chart_templates"], list) and len(paths["chart_templates"]) == 4,
                 "chart_templates 需要四个模板")
         for item in paths["chart_templates"]:

@@ -31,7 +31,10 @@
     "achievement_data": "src/SwashbucklerDiary.Rcl/wwwroot/json/achievement/achievements.json",
     "time_picker": "src/SwashbucklerDiary.Rcl/Components/MultiSize/MultiSizeTimePicker.razor",
     "time_dialog": "src/SwashbucklerDiary.Rcl/Components/DialogComponents/TimePickerDialog.razor",
-    "date_picker": "src/SwashbucklerDiary.Rcl/Components/MultiSize/MultiSizeDatePicker.razor"
+    "date_picker": "src/SwashbucklerDiary.Rcl/Components/MultiSize/MultiSizeDatePicker.razor",
+    "mine_page_markup": "src/SwashbucklerDiary.Rcl/Pages/Mine/MinePage.razor",
+    "achievement_service": "src/SwashbucklerDiary.Rcl/Services/Data/AchievementService/AchievementService.cs",
+    "achievement_interface": "src/SwashbucklerDiary.Rcl/Services/Data/AchievementService/IAchievementService.cs"
   },
   "features": {
     "charts": "写作图表",
@@ -40,7 +43,8 @@
     "time": "时间选择器",
     "date": "日期选择器",
     "frameworks": "Android 和 Windows 目标框架",
-    "screenshot_limit": "截图流读取上限"
+    "screenshot_limit": "截图流读取上限",
+    "achievement_recalculate": "长按成就重新计算篇数和字数成就"
   },
   "publish": {
     "project_file": "src\\SwashbucklerDiary.Maui\\SwashbucklerDiary.Maui.csproj",
