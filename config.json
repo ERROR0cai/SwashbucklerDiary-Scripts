@@ -1,0 +1,472 @@
+{
+  "installer": {
+    "default_project": "E:\\Local\\Git\\SwashbucklerDiary_Fork",
+    "state_filename": "swashbuckler-modifier-state.json",
+    "backup_prefix": ".writing-charts-backup-"
+  },
+  "paths": {
+    "rcl_root": "src/SwashbucklerDiary.Rcl",
+    "chart_templates": [
+      {
+        "source": "src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartBuilder.cs",
+        "target": "src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartBuilder.cs"
+      },
+      {
+        "source": "src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartsPage.razor",
+        "target": "src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartsPage.razor"
+      },
+      {
+        "source": "src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartsPage.razor.cs",
+        "target": "src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartsPage.razor.cs"
+      },
+      {
+        "source": "src/SwashbucklerDiary.Rcl/wwwroot/js/writingCharts.js",
+        "target": "src/SwashbucklerDiary.Rcl/wwwroot/js/writingCharts.js"
+      }
+    ],
+    "mine_page": "src/SwashbucklerDiary.Rcl/Pages/Mine/MinePage.razor.cs",
+    "locale": "src/SwashbucklerDiary.Rcl/wwwroot/i18n/zh-CN.json",
+    "maui_project": "src/SwashbucklerDiary.Maui/SwashbucklerDiary.Maui.csproj",
+    "achievement_page": "src/SwashbucklerDiary.Rcl/Pages/Mine/Achievement/AchievementPage.razor.cs",
+    "achievement_data": "src/SwashbucklerDiary.Rcl/wwwroot/json/achievement/achievements.json",
+    "time_picker": "src/SwashbucklerDiary.Rcl/Components/MultiSize/MultiSizeTimePicker.razor",
+    "time_dialog": "src/SwashbucklerDiary.Rcl/Components/DialogComponents/TimePickerDialog.razor",
+    "date_picker": "src/SwashbucklerDiary.Rcl/Components/MultiSize/MultiSizeDatePicker.razor"
+  },
+  "features": {
+    "charts": "写作图表",
+    "calibration": "成就篇数校准",
+    "achievements": "个性化成就及中文翻译",
+    "time": "时间选择器",
+    "date": "日期选择器",
+    "frameworks": "Android 和 Windows 目标框架",
+    "screenshot_limit": "截图流读取上限"
+  },
+  "publish": {
+    "project_file": "src\\SwashbucklerDiary.Maui\\SwashbucklerDiary.Maui.csproj",
+    "configuration": "Release",
+    "windows": {
+      "framework": "net10.0-windows10.0.19041.0",
+      "arguments": [
+        "-m:1",
+        "--self-contained",
+        "true",
+        "-p:RuntimeIdentifierOverride=win-x64",
+        "-p:WindowsPackageType=None",
+        "-p:GenerateAppxPackageOnBuild=false",
+        "-p:WindowsAppSDKSelfContained=true",
+        "-p:PublishReadyToRun=false"
+      ]
+    },
+    "android": {
+      "framework": "net10.0-android",
+      "sdk_directory": "E:\\Local\\Android\\android-sdk",
+      "jdk_directory": "E:\\Local\\Android\\jdk",
+      "arguments": [
+        "-p:AndroidPackageFormats=apk",
+        "-p:PublishReadyToRun=false",
+        "-p:PublishReadyToRunComposite=false"
+      ]
+    }
+  },
+  "frameworks": {
+    "source_base": "net10.0-android;net10.0-ios;net10.0-maccatalyst",
+    "source_windows": "net10.0-windows10.0.19041.0",
+    "source_os": "windows",
+    "targets": [
+      "net10.0-android",
+      "net10.0-windows10.0.19041.0"
+    ]
+  },
+  "screenshot": {
+    "filename": "ScreenshotJSModule.cs",
+    "old_max_bytes": 10000000,
+    "max_bytes": 50000000,
+    "previous_max_bytes": [
+      50000000
+    ]
+  },
+  "charts": {
+    "menu": {
+      "title": "Writing charts",
+      "translation": "写作图表",
+      "icon": "mdi:mdi-chart-line",
+      "route": "writingCharts",
+      "anchor_title": "Achievement",
+      "anchor_icon": "trophy",
+      "previous_routes": [
+        "writingCharts"
+      ]
+    },
+    "default_blacklist": [
+      "797e4845-9a50-49d0-be4a-9bad03367767",
+      "f3095478-f0d9-4cbf-b256-11fa11bcb35e",
+      "b765781c-3e5b-49eb-b9f7-2c5ce6fff92b",
+      "2ec77c16-428c-4d87-937b-6ac9e07ac932",
+      "663d146b-1c09-4da2-a944-de8c6844e846",
+      "6cee00e6-f21f-49f8-9fc0-081e178ae058",
+      "2e5fd07b-4a93-4b59-bd55-a979ac791014",
+      "7d4dcc67-caa8-4e44-aa69-4ebeac0ec8aa",
+      "026a099f-807c-484f-aa9e-8851f3f76408",
+      "73d46dba-265a-43c8-949c-2076fc26a8d9",
+      "12ba15c1-9376-4dfe-8e9a-7f2c4c47e9fd",
+      "c7defd94-1d33-459f-8559-1965a5459b4b"
+    ],
+    "enabled": {
+      "daily": true,
+      "monthly": true,
+      "yearly": true,
+      "monthlyLine": true,
+      "heatmap": true,
+      "longest": true,
+      "streak": true
+    },
+    "top_counts": {
+      "daily": 3,
+      "monthly": 3,
+      "longest": 3,
+      "streak": 3
+    },
+    "single_fonts": {
+      "daily": {
+        "title": 100,
+        "label": 100
+      },
+      "monthly": {
+        "title": 100,
+        "label": 100
+      },
+      "yearly": {
+        "title": 100,
+        "label": 100
+      },
+      "monthlyLine": {
+        "title": 100,
+        "label": 100
+      },
+      "heatmap": {
+        "title": 100,
+        "label": 100
+      },
+      "longest": {
+        "title": 100,
+        "label": 100
+      },
+      "streak": {
+        "title": 100,
+        "label": 100
+      }
+    },
+    "overview_fonts": {
+      "daily": {
+        "title": 200,
+        "label": 200,
+        "use_single": false
+      },
+      "monthly": {
+        "title": 200,
+        "label": 200,
+        "use_single": false
+      },
+      "yearly": {
+        "title": 200,
+        "label": 200,
+        "use_single": false
+      },
+      "monthlyLine": {
+        "title": 200,
+        "label": 200,
+        "use_single": false
+      },
+      "heatmap": {
+        "title": 100,
+        "label": 125,
+        "use_single": false
+      },
+      "longest": {
+        "title": 200,
+        "label": 200,
+        "use_single": false
+      },
+      "streak": {
+        "title": 200,
+        "label": 200,
+        "use_single": false
+      }
+    },
+    "overview_title_percent": 300,
+    "preview_length": 100,
+    "search_result_limit": 100,
+    "image_stream_max_bytes": 100000000,
+    "base_font_sizes": {
+      "title": 25,
+      "bar_label": 18,
+      "bar_value": 15,
+      "line_label": 15
+    },
+    "colors": {
+      "daily": "#4b86c5",
+      "monthly": "#51a49a",
+      "yearly": "#4475bd",
+      "monthlyLine": "#c9854d",
+      "longest": "#a384be",
+      "streak": "#d28a7a",
+      "text": "#40516a",
+      "axis_text": "#52647a",
+      "value_text": "#243447",
+      "muted_text": "#697586",
+      "axis": "#b7c7d9",
+      "background": "#f7f9fc",
+      "title": "#20354d"
+    },
+    "font_family": "Microsoft YaHei,Noto Sans CJK SC,sans-serif",
+    "limits": {
+      "font_min": 100,
+      "font_max": 300,
+      "font_step": 5,
+      "top_min": 1,
+      "top_max": 50
+    },
+    "layout": {
+      "single_width": 1200,
+      "overview_width": 2480,
+      "overview_margin": 20,
+      "overview_gap": 24,
+      "line_plot_height": 176,
+      "line_axis_label_padding": 20,
+      "render_delay_ms": 50
+    }
+  },
+  "achievements": {
+    "items": [
+      {
+        "Name": "Memory begins",
+        "Kind": "Diary",
+        "Description": "Write a diary for the first time",
+        "Steps": 1
+      },
+      {
+        "Name": "Less to more",
+        "Kind": "Diary",
+        "Description": "Write 30 diaries in total",
+        "Steps": 30
+      },
+      {
+        "Name": "Day by day",
+        "Kind": "Diary",
+        "Description": "Write 100 diaries in total",
+        "Steps": 100
+      },
+      {
+        "Name": "Keep going",
+        "Kind": "Diary",
+        "Description": "Write 500 diaries in total",
+        "Steps": 500
+      },
+      {
+        "Name": "Writing without cease",
+        "Kind": "Diary",
+        "Description": "Write 1000 diaries in total",
+        "Steps": 1000
+      },
+      {
+        "Name": "Never giving up",
+        "Kind": "Diary",
+        "Description": "Write 2000 diaries in total",
+        "Steps": 2000
+      },
+      {
+        "Name": "Ever fresh",
+        "Kind": "Diary",
+        "Description": "Write 5000 diaries in total",
+        "Steps": 5000
+      },
+      {
+        "Name": "A place in history",
+        "Kind": "Diary",
+        "Description": "Write 10000 diaries in total",
+        "Steps": 10000
+      },
+      {
+        "Name": "Moments fade away",
+        "Kind": "Diary",
+        "Description": "Write 20000 diaries in total",
+        "Steps": 20000
+      },
+      {
+        "Name": "Writing comes alive",
+        "Kind": "Word",
+        "Description": "Accumulated 10000 words in diary",
+        "Steps": 10000
+      },
+      {
+        "Name": "Discovering ink",
+        "Kind": "Word",
+        "Description": "Accumulated 50000 words in diary",
+        "Steps": 50000
+      },
+      {
+        "Name": "Short paper, lasting feelings",
+        "Kind": "Word",
+        "Description": "Accumulated 100000 words in diary",
+        "Steps": 100000
+      },
+      {
+        "Name": "Thoughts begin to flow",
+        "Kind": "Word",
+        "Description": "Accumulated 200000 words in diary",
+        "Steps": 200000
+      },
+      {
+        "Name": "Showing early promise",
+        "Kind": "Word",
+        "Description": "Accumulated 500000 words in diary",
+        "Steps": 500000
+      },
+      {
+        "Name": "A flourishing pen",
+        "Kind": "Word",
+        "Description": "Accumulated 1000000 words in diary",
+        "Steps": 1000000
+      },
+      {
+        "Name": "A gifted pen",
+        "Kind": "Word",
+        "Description": "Accumulated 1500000 words in diary",
+        "Steps": 1500000
+      },
+      {
+        "Name": "A plan in mind",
+        "Kind": "Word",
+        "Description": "Accumulated 2000000 words in diary",
+        "Steps": 2000000
+      },
+      {
+        "Name": "Writing with abandon",
+        "Kind": "Word",
+        "Description": "Accumulated 3000000 words in diary",
+        "Steps": 3000000
+      },
+      {
+        "Name": "Reaching the summit",
+        "Kind": "Word",
+        "Description": "Accumulated 5000000 words in diary",
+        "Steps": 5000000
+      },
+      {
+        "Name": "The great way is wordless",
+        "Kind": "Word",
+        "Description": "Accumulated 10000000 words in diary",
+        "Steps": 10000000
+      },
+      {
+        "Name": "The source of everything",
+        "Kind": "SourceCode",
+        "Description": "View source code for the first time",
+        "Steps": 1
+      },
+      {
+        "Name": "Make only superficial changes",
+        "Kind": "Avatar",
+        "Description": "The first change of avatar",
+        "Steps": 1
+      },
+      {
+        "Name": "Change name and surname",
+        "Kind": "NickName",
+        "Description": "Change the NickName for the first time",
+        "Steps": 1
+      },
+      {
+        "Name": "Have high ambitions",
+        "Kind": "Sign",
+        "Description": "Change signature for the first time",
+        "Steps": 1
+      },
+      {
+        "Name": "Exclude difficulty and anxiety",
+        "Kind": "Log",
+        "Description": "View the log for the first time",
+        "Steps": 1
+      },
+      {
+        "Name": "Show capabilities",
+        "Kind": "Share",
+        "Description": "Share for the first time",
+        "Steps": 1
+      },
+      {
+        "Name": "Be prepared against want",
+        "Kind": "Export",
+        "Description": "First export",
+        "Steps": 1
+      }
+    ],
+    "translations": {
+      "A flourishing pen": "妙笔生花",
+      "A gifted pen": "笔下有神",
+      "A place in history": "青史留名",
+      "A plan in mind": "胸有成竹",
+      "Accumulated 10000 words in diary": "累计写日记10000字",
+      "Accumulated 100000 words in diary": "累计写日记100000字",
+      "Accumulated 1000000 words in diary": "累计写日记1000000字",
+      "Accumulated 10000000 words in diary": "累计写日记10000000字",
+      "Accumulated 1500000 words in diary": "累计写日记1500000字",
+      "Accumulated 200000 words in diary": "累计写日记200000字",
+      "Accumulated 2000000 words in diary": "累计写日记2000000字",
+      "Accumulated 3000000 words in diary": "累计写日记3000000字",
+      "Accumulated 50000 words in diary": "累计写日记50000字",
+      "Accumulated 500000 words in diary": "累计写日记500000字",
+      "Accumulated 5000000 words in diary": "累计写日记5000000字",
+      "Be prepared against want": "有备无患",
+      "Change name and surname": "更名改姓",
+      "Change signature for the first time": "第一次更改签名",
+      "Change the NickName for the first time": "第一次更改昵称",
+      "Day by day": "日积月累",
+      "Discovering ink": "初识笔墨",
+      "Ever fresh": "历久弥新",
+      "Exclude difficulty and anxiety": "排忧解难",
+      "First export": "第一次导出",
+      "Have high ambitions": "青云之志",
+      "Keep going": "持之以恒",
+      "Less to more": "积少成多",
+      "Make only superficial changes": "改头换面",
+      "Memory begins": "记忆开始",
+      "Moments fade away": "过眼云烟",
+      "Never giving up": "锲而不舍",
+      "Reaching the summit": "登峰造极",
+      "Share for the first time": "第一次分享",
+      "Short paper, lasting feelings": "纸短情长",
+      "Show capabilities": "大展身手",
+      "Showing early promise": "初露锋芒",
+      "The first change of avatar": "第一次更换头像",
+      "The great way is wordless": "大道无言",
+      "The source of everything": "万物之源",
+      "Thoughts begin to flow": "文思渐涌",
+      "View source code for the first time": "第一次查看源代码",
+      "View the log for the first time": "第一次查看日志",
+      "Write 100 diaries in total": "累计写100篇日记",
+      "Write 1000 diaries in total": "累计写1000篇日记",
+      "Write 10000 diaries in total": "累计写10000篇日记",
+      "Write 2000 diaries in total": "累计写2000篇日记",
+      "Write 20000 diaries in total": "累计写20000篇日记",
+      "Write 30 diaries in total": "累计写30篇日记",
+      "Write 500 diaries in total": "累计写500篇日记",
+      "Write 5000 diaries in total": "累计写5000篇日记",
+      "Write a diary for the first time": "第一次写日记",
+      "Writing comes alive": "落笔有声",
+      "Writing with abandon": "挥毫泼墨",
+      "Writing without cease": "笔耕不辍"
+    },
+    "legacy_word": {
+      "name": "First display talent",
+      "steps": 3000
+    },
+    "merge_other_kinds": false
+  },
+  "pickers": {
+    "mobile_landscape": false,
+    "desktop_landscape": true,
+    "time_format": "TimeFormat.Hr24"
+  }
+}
