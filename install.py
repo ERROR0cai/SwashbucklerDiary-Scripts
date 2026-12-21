@@ -257,22 +257,31 @@ def chart_menu(text, newline):
 
 def increase_screenshot_limit(project):
     matches = list((project / ROOT).rglob(CONFIG['screenshot']['filename']))
-
     if len(matches) != 1:
-        raise ValueError('未找到唯一的 ScreenshotJSModule.cs，请检查上游结构')
+        raise ValueError('未找到唯一的 ScreenshotJSModule.cs，请检查项目结构')
 
     path = matches[0]
     data = path.read_bytes()
+    # Match the argument independently of line breaks and spacing.
+    calls = list(re.finditer(rb'\bOpenReadStreamAsync\s*\(', data))
+    pattern = re.compile(
+        rb'\bOpenReadStreamAsync\s*\(\s*(?:maxAllowedSize\s*:\s*)?'
+        rb'(?P<size>[0-9][0-9_]*)(?=\s*[,\)])'
+    )
+    found = list(pattern.finditer(data))
+    if len(calls) != 1 or len(found) != 1:
+        raise ValueError('无法唯一识别截图流上限，请检查 ScreenshotJSModule.cs 中的 OpenReadStreamAsync')
 
-    def expression(n):
-        return f'OpenReadStreamAsync(maxAllowedSize: {n:,})'.replace(',', '_').encode('ascii')
-    old = expression(CONFIG['screenshot']['old_max_bytes'])
-    new = expression(CONFIG['screenshot']['max_bytes'])
-    recognized = {old, new, *(expression(n) for n in CONFIG['screenshot']['previous_max_bytes'])}
-    found = [value for value in recognized if value in data]
-    if len(found) != 1 or data.count(found[0]) != 1:
-        raise ValueError('截图流读取代码已变化，请检查 old_max_bytes 和 previous_max_bytes')
-    return path, data.replace(found[0], new, 1)
+    match = found[0]
+    size = int(match.group('size').replace(b'_', b''))
+    settings = CONFIG['screenshot']
+    recognized = {settings['old_max_bytes'], settings['max_bytes'], *settings['previous_max_bytes']}
+    if size not in recognized:
+        raise ValueError(
+            f'截图流当前上限为 {size}，请将该值加入 config.json 的 screenshot.previous_max_bytes')
+    replacement = f"{settings['max_bytes']:,}".replace(',', '_').encode('ascii')
+    start, end = match.span('size')
+    return path, data[:start] + replacement + data[end:]
 
 
 

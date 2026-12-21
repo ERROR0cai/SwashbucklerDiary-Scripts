@@ -127,7 +127,7 @@ def patch_cs(text):
         r'(?m)^        public async Task<Stream\?> GetScreenshotStream\(string selector, string proxyUrl\)\s*'
         r'\{\s*var dataReference = await InvokeAsync<IJSStreamReference>\("getScreenshotStream", selector, proxyUrl\);\s*'
         r'if \(dataReference is null\) return null;\s*'
-        r'return await dataReference\.OpenReadStreamAsync\(maxAllowedSize: (?P<size>[0-9_]+)\);\s*\}')
+        r'return\s+await\s+dataReference\.OpenReadStreamAsync\s*\(\s*maxAllowedSize\s*:\s*(?P<size>[0-9_]+)\s*\)\s*;\s*\}')
     methods = list(method.finditer(text))
     if len(matches) != 1 or len(methods) != 1:
         raise ValueError("无法安全定位截图服务构造函数或读取方法")
