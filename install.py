@@ -12,6 +12,8 @@ from pathlib import Path
 
 import extra_changes
 import achievement_recalculate
+import media_share_changes
+import screenshot_local_images
 from extra_changes import merge_locale, prepare_extra_changes
 from config_runtime import load_config, render_chart_template, cs_string
 
@@ -31,7 +33,7 @@ def configure(config):
     TEMPLATE_FILES = set(CHART_FILES) | {TIME, TIME_DIALOG, DATE}
     STATE_NAME = config['installer']['state_filename']
     FRAMEWORKS = ';'.join(config['frameworks']['targets'])
-    keys = ('charts', 'calibration', 'achievements', 'time', 'date', 'frameworks', 'screenshot_limit', 'achievement_recalculate')
+    keys = ('charts', 'calibration', 'achievements', 'time', 'date', 'frameworks', 'screenshot_limit', 'achievement_recalculate', 'media_sort', 'diary_share_actions')
     FEATURES = {str(i): (key, config['features'][key]) for i, key in enumerate(keys, 1)}
 
 
@@ -216,7 +218,7 @@ def ask_features():
         tokens = re.split(r'[,，\s]+', raw)
         if tokens and all(token in FEATURES for token in tokens):
             return {FEATURES[token][0] for token in tokens}
-        print('输入 1–8 的编号组合、A 或 0。')
+        print('请输入有效编号组合、A 或 0。')
 
 
 def chart_menu(text, newline):
@@ -311,6 +313,12 @@ def prepare(project, package, selected):
         if not isinstance(translations, dict):
             raise ValueError('成就翻译必须是 JSON 对象')
         updates.update(translations)
+    if 'media_sort' in selected:
+        updates.update({k: v for k, v in media_share_changes.TRANSLATIONS.items()
+                        if k not in ('Copy text', 'Save image', 'Save failed')})
+    if 'diary_share_actions' in selected:
+        updates.update({k: media_share_changes.TRANSLATIONS[k]
+                        for k in ('Copy text', 'Save image', 'Save failed')})
     if updates:
         old, bom, nl = read_utf8(project / LOCALE)
         parse_json_with_trailing_commas(old)
@@ -329,6 +337,11 @@ def prepare(project, package, selected):
                                       parse_json_with_trailing_commas, selected, False, CONFIG)
     for path, data in add_extra:
         add(path, data)
+    for path, data in media_share_changes.prepare(project, read_utf8, encode, selected):
+        add(path, data)
+    if 'diary_share_actions' in selected:
+        for path, data in screenshot_local_images.prepare(project, plan, read_utf8, encode):
+            add(path, data)
     if 'achievement_recalculate' in selected:
         for path, data in achievement_recalculate.prepare_achievement_recalculate(
                 project, read_utf8, encode, plan):
@@ -436,7 +449,7 @@ def preview(project, entries, noninteractive=False, all_diffs=False):
                 print('请输入有效编号、A 或 0。')
 
 
-def select_updates(project, entries):
+def select_updates(project, entries, require_complete=False):
     selected = []
     for entry in entries:
         path, old, new, conflict, reason = entry
@@ -458,6 +471,9 @@ def select_updates(project, entries):
                 else:
                     print('请输入 y、n、d 或 q。')
             if answer not in ('y', 'yes', '是'):
+                if require_complete:
+                    print('所选新功能包含相互依赖的文件，已取消本次写入。')
+                    return None
                 continue
         selected.append(entry)
     return selected
@@ -564,7 +580,7 @@ def main():
         return 0
 
     show_summary(project, entries)
-    updates = select_updates(project, entries)
+    updates = select_updates(project, entries, bool(selected & {"media_sort", "diary_share_actions"}))
     if updates is None:
         return 0
     # 旧版安装且内容与当前模板完全一致时，可安全登记为已安装。

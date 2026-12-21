@@ -46,6 +46,7 @@ internal static class WritingChartBuilder
         public bool Longest { get; set; } = true;
         public bool Streak { get; set; } = true;
         public HashSet<Guid> Excluded { get; set; } = [];
+        public HashSet<string> BlacklistCharts { get; set; } = ["daily", "longest"];
     }
 
     internal static List<Entry> Read(IEnumerable<DiaryModel> diaries) => diaries
@@ -71,6 +72,7 @@ internal static class WritingChartBuilder
             && (options.End is null || d.Day <= options.End)).ToList();
         if (full.Count == 0) throw new ArgumentException("日期范围内没有日记。");
         var filtered = full.Where(d => !options.Excluded.Contains(d.Id)).ToList();
+        List<Entry> ForChart(string key) => options.BlacklistCharts.Contains(key) ? filtered : full;
         var latest = full.Max(d => d.Day);
         int monthlyYear = options.MonthlyYear == 0 ? latest.Year : options.MonthlyYear;
         int heatmapYear = options.HeatmapYear == 0 ? latest.Year : options.HeatmapYear;
@@ -80,31 +82,31 @@ internal static class WritingChartBuilder
         var charts = new List<Chart>();
         if (options.Daily)
             charts.Add(Bars("daily", $"单日总字数 Top {options.DailyTop}",
-                filtered.GroupBy(d => d.Day).Select(g => (g.Key.ToString("yyyy-MM-dd"),
+                ForChart("daily").GroupBy(d => d.Day).Select(g => (g.Key.ToString("yyyy-MM-dd"),
                     (long)g.Sum(d => d.Words), g.Key))
                     .OrderByDescending(x => x.Item2).ThenBy(x => x.Key)
                     .Take(options.DailyTop).Select(x => (x.Item1, x.Item2)).ToList(), "#4b86c5", font: Font("daily")));
         if (options.Monthly)
             charts.Add(Bars("monthly", $"单月总字数 Top {options.MonthlyTop}",
-                filtered.GroupBy(d => (d.Day.Year, d.Day.Month))
+                ForChart("monthly").GroupBy(d => (d.Day.Year, d.Day.Month))
                     .Select(g => (g.Key, Words: (long)g.Sum(d => d.Words)))
                     .OrderByDescending(x => x.Words).ThenBy(x => x.Key)
                     .Take(options.MonthlyTop)
                     .Select(x => ($"{x.Key.Year}年{x.Key.Month:00}月", x.Words)).ToList(), "#51a49a", font: Font("monthly")));
-        // Deliberately include excluded diaries in the two trend lines only.
         List<(string Label, long? Value)>? yearlyValues = null;
         List<(string Label, long? Value)>? monthlyValues = null;
         if (options.YearlyLine)
         {
-            var totals = full.GroupBy(d => d.Day.Year)
+            var totals = ForChart("yearly").GroupBy(d => d.Day.Year)
                 .ToDictionary(g => g.Key, g => (long)g.Sum(d => d.Words));
-            yearlyValues = Enumerable.Range(totals.Keys.Min(),
-                totals.Keys.Max() - totals.Keys.Min() + 1)
+            int firstYear = full.Min(d => d.Day.Year);
+            int lastYear = full.Max(d => d.Day.Year);
+            yearlyValues = Enumerable.Range(firstYear, lastYear - firstYear + 1)
                 .Select(y => (y.ToString(), (long?)totals.GetValueOrDefault(y))).ToList();
         }
         if (options.MonthlyLine)
         {
-            var totals = full.Where(d => d.Day.Year == monthlyYear)
+            var totals = ForChart("monthlyLine").Where(d => d.Day.Year == monthlyYear)
                 .GroupBy(d => d.Day.Month)
                 .ToDictionary(g => g.Key, g => (long)g.Sum(d => d.Words));
             monthlyValues = Enumerable.Range(1, 12).Select(month =>
@@ -126,15 +128,15 @@ internal static class WritingChartBuilder
             charts.Add(Line("yearly", "年度总字数", yearlyValues, "#4475bd", Font("yearly"), lineWidth, lineMargin));
         if (monthlyValues is not null)
             charts.Add(Line("monthlyLine", $"{monthlyYear}年月度总字数", monthlyValues, "#c9854d", Font("monthlyLine"), lineWidth, lineMargin));
-        if (options.Heatmap) charts.Add(Heatmap(filtered, heatmapYear, options, latest, Font("heatmap")));
+        if (options.Heatmap) charts.Add(Heatmap(ForChart("heatmap"), heatmapYear, options, latest, Font("heatmap")));
         if (options.Longest)
             charts.Add(Bars("longest", $"单篇最长日记 Top {options.LongestTop}",
-                filtered.OrderByDescending(d => d.Words).ThenBy(d => d.Day).ThenBy(d => d.Id)
+                ForChart("longest").OrderByDescending(d => d.Words).ThenBy(d => d.Day).ThenBy(d => d.Id)
                     .Take(options.LongestTop).Select(d =>
                         ($"{d.Day:yyyy-MM-dd}  {d.Title}", (long)d.Words)).ToList(), "#a384be", true, font: Font("longest")));
         if (options.Streak)
             charts.Add(Bars("streak", $"连续写作天数 Top {options.StreakTop}",
-                Streaks(filtered).Take(options.StreakTop)
+                Streaks(ForChart("streak")).Take(options.StreakTop)
                     .Select(s => ($"{s.Start:yyyy-MM-dd} 至 {s.End:yyyy-MM-dd}", (long)s.Days))
                     .ToList(), "#d28a7a", false, "天", Font("streak")));
         return charts;

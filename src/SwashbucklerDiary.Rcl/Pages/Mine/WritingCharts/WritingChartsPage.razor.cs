@@ -12,6 +12,8 @@ public partial class WritingChartsPage : ImportantComponentBase
 {
     private const string RememberKey = "writing-chart-remember-settings";
     private const string SettingsKey = "writing-chart-settings-v1";
+    private const string BlacklistChartsKey = "writing-chart-blacklist-charts-v1";
+    private HashSet<string> blacklistCharts = new(StringComparer.Ordinal) { "daily", "longest" };
     private const string ActiveBlacklistKey = "writing-chart-active-blacklist-v1";
     private const string PresetSlotsKey = "writing-chart-blacklist-presets-v2";
     private const string LegacyPresetSlotsKey = "writing-chart-blacklist-presets-v1";
@@ -70,6 +72,18 @@ public partial class WritingChartsPage : ImportantComponentBase
             await SettingsChanged();
         }
         catch (JSException ex) { error = $"保存黑名单失败：{ex.Message}"; }
+    }
+
+    private async Task SetBlacklistChart(string key, ChangeEventArgs e)
+    {
+        if (busy) return;
+        if (e.Value is true) blacklistCharts.Add(key);
+        else blacklistCharts.Remove(key);
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", BlacklistChartsKey, JsonSerializer.Serialize(blacklistCharts));
+        }
+        catch (JSException ex) { error = $"保存黑名单设置失败：{ex.Message}"; }
     }
 
     private async Task ClearBlacklist()
@@ -268,6 +282,20 @@ public partial class WritingChartsPage : ImportantComponentBase
             }
             var active = await JS.InvokeAsync<string?>("localStorage.getItem", ActiveBlacklistKey);
             if (active is not null) excludedText = active;
+            var savedCharts = await JS.InvokeAsync<string?>("localStorage.getItem", BlacklistChartsKey);
+            if (savedCharts is not null)
+            {
+                try
+                {
+                    var keys = JsonSerializer.Deserialize<string[]>(savedCharts);
+                    if (keys is not null)
+                    {
+                        var valid = FontOptions.Select(x => x.Key).ToHashSet(StringComparer.Ordinal);
+                        blacklistCharts = keys.Where(valid.Contains).ToHashSet(StringComparer.Ordinal);
+                    }
+                }
+                catch (JsonException) { /* Keep the default blacklist chart selection. */ }
+            }
             await InitializeBlacklistSlots();
             await InvokeAsync(StateHasChanged);
         }
@@ -476,7 +504,8 @@ public partial class WritingChartsPage : ImportantComponentBase
                 Heatmap = heatmap,
                 Longest = longest,
                 Streak = streak,
-                Excluded = ParseIds(excludedText)
+                Excluded = ParseIds(excludedText),
+                BlacklistCharts = new(blacklistCharts, StringComparer.Ordinal)
             };
             var fonts = chartFonts.ToDictionary(x => x.Key, x =>
                 new WritingChartBuilder.FontScale(x.Value.TitlePercent / 100d,

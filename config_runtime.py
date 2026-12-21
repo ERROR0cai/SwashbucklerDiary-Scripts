@@ -47,7 +47,10 @@ def load_config(path):
                 {PurePosixPath(x["source"]).name for x in paths["chart_templates"]} ==
                 {"WritingChartBuilder.cs", "WritingChartsPage.razor", "WritingChartsPage.razor.cs", "writingCharts.js"},
                 "模板源文件名必须与内置模板一致")
-        for k in ("charts", "calibration", "achievements", "time", "date", "frameworks", "screenshot_limit"):
+        c["features"].setdefault("media_sort", "媒体库按添加时间或日记时间排序")
+        c["features"].setdefault("diary_share_actions", "日记分享扩展与 Windows 本地图片截图修复")
+        for k in ("charts", "calibration", "achievements", "time", "date", "frameworks", "screenshot_limit",
+                  "media_sort", "diary_share_actions"):
             require(isinstance(c["features"][k], str) and c["features"][k], "features." + k)
         for k in ("title", "translation", "icon", "route", "anchor_title", "anchor_icon"):
             require(isinstance(charts["menu"][k], str) and charts["menu"][k], "charts.menu." + k)
@@ -68,7 +71,9 @@ def load_config(path):
             require(type(limits[k]) is int and limits[k] > 0, "limits." + k)
         require(limits["font_min"] <= limits["font_max"] <= 1000 and
                 limits["top_min"] <= limits["top_max"] <= 1000, "limits 范围错误")
+        charts.setdefault("blacklist_charts", {k: k in ("daily", "longest") for k in CHART_KEYS})
         for k in CHART_KEYS:
+            require(type(charts["blacklist_charts"][k]) is bool, "blacklist_charts." + k)
             require(type(charts["enabled"][k]) is bool, "enabled." + k)
             for group in ("single_fonts", "overview_fonts"):
                 for part in ("title", "label"):
@@ -190,6 +195,9 @@ def render_chart_template(name, data, config):
         s = once(s, r'    private static readonly string DefaultExcludedText = string\.Join\(.*?\r?\n    \}\);',
                  '    private static readonly string DefaultExcludedText = ' +
                  cs_string("\n".join(ch["default_blacklist"])) + ';', "黑名单", re.S)
+        selected = ", ".join(cs_string(k) for k in CHART_KEYS if ch["blacklist_charts"][k])
+        s = once(s, r'private HashSet<string> blacklistCharts = new\(StringComparer\.Ordinal\) \{[^\r\n]*\};',
+                 'private HashSet<string> blacklistCharts = new(StringComparer.Ordinal) { ' + selected + ' };', "黑名单图表开关")
         fields = dict(zip(CHART_KEYS, ("daily", "monthly", "yearlyLine", "monthlyLine", "heatmap", "longest", "streak")))
         props = {k:v[0].upper()+v[1:] for k,v in fields.items()}
         boolean = lambda x: "true" if x else "false"

@@ -106,7 +106,16 @@
                                                                     {
                                                                         <button type="button" @onclick="LoadRecoveredSlotOne">载入升级前的 1 号预设备份</button>
                                                                     }
-                                                                    <p>每行一个 Id，也可用逗号分隔。月度和年度折线图始终包含黑名单；其余图表会排除。</p>
+                                                                    <p>每行一个 Id，也可用逗号分隔。</p>
+                                                                    <div class="writing-chart-settings">
+                                                                        <span>应用黑名单的图表</span>
+                                                                        @foreach (var chart in FontOptions)
+                                                                        {
+                                                                            <label><input type="checkbox" checked="@blacklistCharts.Contains(chart.Key)"
+                                                                                @onchange="e => SetBlacklistChart(chart.Key, e)" disabled="@busy" /> @chart.Name</label>
+                                                                        }
+                                                                    </div>
+                                                                    <p>勾选后对应图表排除名单中的日记，综合图中的对应子图使用相同设置。</p>
                                                                     <textarea rows="5" placeholder="在下面的日记索引中复制 Id" @bind="excludedText" @bind:event="oninput"
                                                                               @bind:after="BlacklistChanged" disabled="@busy"></textarea>
                                                                     <label>查找日记 <input type="search" placeholder="标题、正文或 Id" @bind="searchText" @bind:event="oninput" disabled="@busy" /></label>
