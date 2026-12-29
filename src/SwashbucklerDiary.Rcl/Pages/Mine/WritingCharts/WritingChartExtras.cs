@@ -117,12 +117,20 @@ internal static partial class WritingChartBuilder
             int columnWidth = Math.Max(32, (int)(0.8 * EstimateWidth("标签标…", LineLabelFontSize, font.Label)) + 4);
             int columns = Math.Max(1, 1120 / columnWidth);
             int width = Math.Max(1200, columnWidth + 80);
+            // Use the minimum number of rows, then distribute tags evenly.
+            int rowCount = rows.Count == 0 ? 0 : 1 + (rows.Count - 1) / columns;
+            int plotLeft = 45, plotWidth = width - 80;
             double maxRatio = entries.Count == 0 || rows.Count == 0 ? 0 : (double)rows[0].Count / entries.Count;
             int y = (int)Math.Ceiling(TitleBaseline(font.Title) + 30);
             var body = new StringBuilder();
-            for (int offset = 0; offset < rows.Count; offset += columns)
+            for (int rowIndex = 0, offset = 0; rowIndex < rowCount; rowIndex++)
             {
-                var row = rows.Skip(offset).Take(columns).ToList();
+                int count = rows.Count / rowCount + (rowIndex < rows.Count % rowCount ? 1 : 0);
+                var row = rows.GetRange(offset, count);
+                offset += count;
+                // Fit each row between the same plot margins. Keep the
+                // nominal gap at 1.5 times the bar width.
+                int barWidth = Math.Max(1, (int)Math.Round(plotWidth / (count + (count - 1) * 1.5)));
                 double rowMax = entries.Count == 0 ? 0 : (double)row[0].Count / entries.Count;
                 int plotHeight = Math.Max(1, (int)Math.Ceiling(210 * (maxRatio == 0 ? 0 : rowMax / maxRatio)));
                 int labelSpace = (int)Math.Ceiling((BarValueFontSize + 12) * font.Label);
@@ -131,9 +139,10 @@ internal static partial class WritingChartBuilder
                 for (int i = 0; i < row.Count; i++)
                 {
                     double ratio = (double)row[i].Count / entries.Count;
-                    int x = 45 + i * columnWidth, barHeight = (int)Math.Round(plotHeight * ratio / rowMax);
-                    int barWidth = Math.Max(6, (int)(columnWidth * .40));
-                    double center = x + columnWidth / 2d;
+                    int barHeight = (int)Math.Round(plotHeight * ratio / rowMax);
+                    double center = plotLeft +
+                        (count == 1 ? 0 : (int)Math.Round(i * (plotWidth - barWidth) / (double)(count - 1))) +
+                        barWidth / 2d;
                     body.Append($"<rect x='{(int)(center - barWidth / 2d)}' y='{bottom - barHeight}' width='{barWidth}' height='{barHeight}' rx='5' fill='#51a49a'><title>{Escape(row[i].Name)}</title></rect>");
                     body.Append(Text(center, bottom - barHeight - 7 * font.Label,
                         (ratio * 100).ToString("F1", CultureInfo.InvariantCulture) + "%", BarValueFontSize, "#40516a", "middle", font.Label));

@@ -75,6 +75,22 @@ var bars = tagXml.Descendants().Where(e => e.Name.LocalName == "rect" && e.Attri
 int Baseline(XElement bar) => int.Parse(bar.Attribute("y")!.Value) + int.Parse(bar.Attribute("height")!.Value);
 var secondRow = bars.FirstOrDefault(bar => Baseline(bar) != Baseline(bars[0]));
 Check(bars.Count == 24 && secondRow is not null && int.Parse(secondRow.Attribute("height")!.Value) < 60, "按行最大比例缩减高度");
+// Tag rows use the minimum row count and each row spans the plot.
+foreach (var (count, expectedRows) in new[] { (1, 1), (3, 1), (21, 1), (24, 2), (45, 2), (47, 3) })
+{
+    var input = new[] { E(0, 1, null, null, Enumerable.Range(0, count).Select(i => "标签" + i).ToArray()) }.ToList();
+    var svg = XDocument.Parse(B.Build(input, new B.Options()).Single(c => c.Key == "tags").Svg);
+    var rects = svg.Descendants().Where(e => e.Name.LocalName == "rect" && e.Attribute("rx")?.Value == "5").ToList();
+    int canvasWidth = int.Parse(svg.Root!.Attribute("width")!.Value);
+    var groups = rects.GroupBy(e => int.Parse(e.Attribute("y")!.Value) + int.Parse(e.Attribute("height")!.Value)).ToList();
+    Check(rects.Count == count && groups.Count == expectedRows, $"标签使用最少行数 count={count} rects={rects.Count} rows={groups.Count} expected={expectedRows}");
+    foreach (var group in groups)
+    {
+        int left = group.Min(e => int.Parse(e.Attribute("x")!.Value));
+        int right = group.Max(e => int.Parse(e.Attribute("x")!.Value) + int.Parse(e.Attribute("width")!.Value));
+        Check(left == 45 && right == canvasWidth - 35, "每行铺满");
+    }
+}
 // Paired overview bars must use the same canvas height and thicken the shorter plot,
 // including the preserve path used by the page to retain rotated pies.
 var months = Enumerable.Range(1, 6).Select(m =>
