@@ -26,7 +26,6 @@ public partial class WritingChartsPage : ImportantComponentBase
     [Inject] private IAppFileSystem AppFileSystem { get; set; } = default!;
 
     private List<WritingChartBuilder.Entry> diaries = [];
-    private List<ImageResult> images = [];
     private bool busy;
     private string? error;
     private string? startText, endText, monthlyYearText, heatmapYearText, searchText;
@@ -270,6 +269,7 @@ public partial class WritingChartsPage : ImportantComponentBase
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+        await InitializeChartPreview();
         if (!firstRender) return;
         try
         {
@@ -290,13 +290,14 @@ public partial class WritingChartsPage : ImportantComponentBase
                     var keys = JsonSerializer.Deserialize<string[]>(savedCharts);
                     if (keys is not null)
                     {
-                        var valid = FontOptions.Select(x => x.Key).ToHashSet(StringComparer.Ordinal);
+                        var valid = FontOptions.Concat(ExtraCharts).Select(x => x.Key).ToHashSet(StringComparer.Ordinal);
                         blacklistCharts = keys.Where(valid.Contains).ToHashSet(StringComparer.Ordinal);
                     }
                 }
                 catch (JsonException) { /* Keep the default blacklist chart selection. */ }
             }
             await InitializeBlacklistSlots();
+            await InitializeChartExtras();
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex) when (ex is JSException or JsonException)
@@ -345,9 +346,12 @@ public partial class WritingChartsPage : ImportantComponentBase
         if (busy) return;
         string currentBlacklist = excludedText;
         ApplySettings(new SavedSettings { ExcludedText = currentBlacklist });
+        basic = mood = location = tags = true;
+        groupLocations = false;
+        ResetExtraFonts();
+        await ExtraChanged();
         rememberSettings = false;
         searchText = null;
-        images.Clear();
         error = null;
         try
         {
@@ -469,93 +473,6 @@ public partial class WritingChartsPage : ImportantComponentBase
         public Dictionary<string, OverviewChartFontSettings>? OverviewFonts { get; set; }
     }
 
-    private async Task Generate()
-    {
-        if (busy) return;
-        busy = true;
-        error = null;
-        images.Clear();
-        await InvokeAsync(StateHasChanged);
-        // Give Blazor a chance to paint the blocking overlay before expensive work.
-        await Task.Delay(50);
-        IJSObjectReference? module = null;
-        try
-        {
-            if (overviewTitlePercent is < 100 or > 300 || chartFonts.Values.Any(f =>
-                f.TitlePercent is < 100 or > 300 || f.LabelPercent is < 100 or > 300) ||
-                overviewFonts.Values.Any(f => !f.UseSingle &&
-                    (f.TitlePercent is < 100 or > 300 || f.LabelPercent is < 100 or > 300)))
-                throw new ArgumentException("图表标题和标签字号须在 100% 到 300% 之间。");
-            diaries = WritingChartBuilder.Read(await DiaryService.QueryDiariesAsync());
-            var options = new WritingChartBuilder.Options
-            {
-                Start = ParseDate(startText),
-                End = ParseDate(endText),
-                MonthlyYear = ParseYear(monthlyYearText),
-                HeatmapYear = ParseYear(heatmapYearText),
-                DailyTop = dailyTop,
-                MonthlyTop = monthlyTop,
-                LongestTop = longestTop,
-                StreakTop = streakTop,
-                Daily = daily,
-                Monthly = monthly,
-                YearlyLine = yearlyLine,
-                MonthlyLine = monthlyLine,
-                Heatmap = heatmap,
-                Longest = longest,
-                Streak = streak,
-                Excluded = ParseIds(excludedText),
-                BlacklistCharts = new(blacklistCharts, StringComparer.Ordinal)
-            };
-            var fonts = chartFonts.ToDictionary(x => x.Key, x =>
-                new WritingChartBuilder.FontScale(x.Value.TitlePercent / 100d,
-                    x.Value.LabelPercent / 100d));
-            var charts = WritingChartBuilder.Build(diaries, options, fonts);
-            if (charts.Count == 0) throw new ArgumentException("请至少开启一张图。");
-            await SettingsChanged();
-            var overviewChartFonts = overviewFonts.ToDictionary(x => x.Key, x =>
-                x.Value.UseSingle ? fonts[x.Key] :
-                new WritingChartBuilder.FontScale(x.Value.TitlePercent / 100d,
-                    x.Value.LabelPercent / 100d));
-            var overviewCharts = WritingChartBuilder.Build(diaries, options, overviewChartFonts);
-            charts.Insert(0, WritingChartBuilder.Overview(overviewCharts,
-                overviewTitlePercent / 100d));
-            module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/SwashbucklerDiary.Rcl/js/writingCharts.js");
-            foreach (var chart in charts)
-            {
-                // Canvas converts SVG to real PNG; keep temp file for manual save.
-                await using var reference = await module.InvokeAsync<IJSStreamReference>("renderPng", chart.Svg);
-                await using var stream = await reference.OpenReadStreamAsync(100_000_000);
-                string name = $"{chart.Key}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
-                string path = await AppFileSystem.CreateTempFileAsync(name, stream);
-                images.Add(new ImageResult(chart.Title, chart.DataUrl, path, name));
-            }
-        }
-        catch (Exception ex)
-        {
-            images.Clear();
-            error = $"生成失败：{ex.Message}";
-        }
-        finally
-        {
-            if (module is not null) await module.DisposeAsync();
-            busy = false;
-            await InvokeAsync(StateHasChanged);
-        }
-    }
-
-    private async Task Save(ImageResult image)
-    {
-        if (busy) return;
-        try
-        {
-            if (!await PlatformIntegration.TryStorageWritePermission()) return;
-            if (await PlatformIntegration.SaveFileAsync(image.FileName, image.FilePath))
-                await AlertService.SuccessAsync("图片已保存");
-        }
-        catch (Exception ex) { error = $"保存失败：{ex.Message}"; }
-    }
-
     private static DateOnly? ParseDate(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
@@ -578,5 +495,5 @@ public partial class WritingChartsPage : ImportantComponentBase
         return ids;
     }
 
-    private sealed record ImageResult(string Title, string PreviewUrl, string FilePath, string FileName);
+
 }

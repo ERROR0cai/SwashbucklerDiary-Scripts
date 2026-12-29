@@ -35,7 +35,7 @@ def edit(text, old, new, marker):
     return text.replace(old, new, 1)
 
 
-def add_sort_controls(text):
+def _add_sort_controls(text):
     if "MediaSortControls" in text:
         if 'bind="mediaSortBy"' in text and 'bind="mediaSortDirection"' in text:
             return text
@@ -67,7 +67,7 @@ def add_sort_controls(text):
     return text[:m.start()] + block + text[m.start():]
 
 
-def add_sort_logic(text):
+def _add_sort_logic(text):
     if "MediaSortResources" in text:
         if 'mediaSortBy' in text and 'SortTime' in text:
             return text
@@ -127,6 +127,100 @@ private async Task<List<ResourceModel>> SortMediaResources(List<ResourceModel> r
     query_insert = nl + query.group(1) + "resources = await SortMediaResources(resources);"
     text = text[:query.end()] + query_insert + text[query.end():]
     return text[:method.start()] + insertion + text[method.start():]
+
+
+
+def add_sort_controls(text):
+    text = _add_sort_controls(text)
+    for field in ("mediaSortBy", "mediaSortDirection"):
+        pattern = (r'(@bind="' + field + r'"\s+@bind:after=")(?:UpdateResourcesAsync|SaveMediaSortAndRefreshAsync)(")')
+        text, count = re.subn(pattern, r'\g<1>SaveMediaSortAndRefreshAsync\g<2>', text)
+        if count != 1:
+            raise ValueError("无法唯一定位媒体排序控件：" + field)
+    return text
+
+
+def add_sort_logic(text):
+    text = _add_sort_logic(text)
+    if "// MediaSortPersistence" in text:
+        if all(name in text for name in ("LoadMediaSortAsync", "SaveMediaSortAndRefreshAsync",
+                                         "MediaSortStorageKey", "await LoadMediaSortAsync();")):
+            return text
+        raise ValueError("媒体排序保存标记存在，但代码不完整")
+    if re.search(r'\b(MediaSortStorageKey|MediaSortJs|LoadMediaSortAsync|SaveMediaSortAndRefreshAsync)\b', text):
+        raise ValueError("媒体排序保存成员名称冲突")
+
+    methods = list(re.finditer(
+        r'(?m)^([ \t]*)protected\s+override\s+async\s+Task\s+OnAfterRenderAsync\s*\(\s*bool\s+firstRender\s*\)', text))
+    if len(methods) != 1:
+        raise ValueError("无法唯一定位媒体库 OnAfterRenderAsync")
+    method = methods[0]
+    opening = text.find("{", method.end())
+    if opening < 0:
+        raise ValueError("媒体库初始化方法结构已变化")
+    first = re.match(r'\s*await\s+base\.OnAfterRenderAsync\s*\(\s*firstRender\s*\)\s*;\s*'
+                     r'if\s*\(\s*firstRender\s*\)\s*\{\s*'
+                     r'(?P<update>await\s+UpdateResourcesAsync\s*\(\s*\)\s*;)', text[opening + 1:])
+    if not first:
+        raise ValueError("媒体库首次加载流程已变化，请检查 OnAfterRenderAsync")
+    update_at = opening + 1 + first.start("update")
+    line_start = text.rfind("\n", 0, update_at) + 1
+    update_indent = text[line_start:update_at]
+    if update_indent.strip():
+        raise ValueError("媒体库首次加载代码不在独立行")
+    nl = "\r\n" if "\r\n" in text else "\n"
+    text = text[:update_at] + "await LoadMediaSortAsync();" + nl + update_indent + text[update_at:]
+
+    # Insert near the existing sorting members, preserving the rest of the page.
+    anchors = list(re.finditer(r'(?m)^([ \t]*)// MediaSortResources[^\r\n]*', text))
+    if len(anchors) != 1:
+        raise ValueError("无法唯一定位媒体排序成员")
+    anchor = anchors[0]
+    indent = anchor.group(1)
+    block = """// MediaSortPersistence
+private const string MediaSortStorageKey = "SwashbucklerDiary.MediaSort.v1";
+
+[Inject]
+private Microsoft.JSInterop.IJSRuntime MediaSortJs { get; set; } = default!;
+
+private async Task LoadMediaSortAsync()
+{
+    try
+    {
+        var saved = await MediaSortJs.InvokeAsync<string?>(
+            "localStorage.getItem", new object?[] { MediaSortStorageKey });
+        var parts = saved?.Split('|');
+        if (parts is { Length: 2 } &&
+            (parts[0] == "added" || parts[0] == "diary") &&
+            (parts[1] == "asc" || parts[1] == "desc"))
+        {
+            mediaSortBy = parts[0];
+            mediaSortDirection = parts[1];
+        }
+    }
+    catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or InvalidOperationException)
+    {
+        System.Diagnostics.Debug.WriteLine(ex);
+    }
+}
+
+private async Task SaveMediaSortAndRefreshAsync()
+{
+    try
+    {
+        await MediaSortJs.InvokeAsync<object?>("localStorage.setItem",
+            new object?[] { MediaSortStorageKey, $"{mediaSortBy}|{mediaSortDirection}" });
+    }
+    catch (Exception ex) when (ex is Microsoft.JSInterop.JSException or InvalidOperationException)
+    {
+        System.Diagnostics.Debug.WriteLine(ex);
+    }
+    await UpdateResourcesAsync();
+}
+
+"""
+    insertion = nl.join(indent + line if line else "" for line in block.split("\n"))
+    return text[:anchor.start()] + insertion + text[anchor.start():]
 
 
 def add_share_items(text):

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartBuilder.cs" Link="WritingChartBuilder.cs" />
+    <Compile Include="../src/SwashbucklerDiary.Rcl/Pages/Mine/WritingCharts/WritingChartExtras.cs" Link="WritingChartExtras.cs" />
+  </ItemGroup>
+</Project>

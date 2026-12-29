@@ -46,7 +46,8 @@
     "screenshot_limit": "截图流读取上限",
     "achievement_recalculate": "长按成就重新计算篇数和字数成就",
     "media_sort": "媒体库按添加时间或日记时间排序",
-    "diary_share_actions": "日记分享扩展与 Windows 本地图片截图修复"
+    "diary_share_actions": "日记分享扩展与 Windows 本地图片截图修复",
+    "search_missing": "搜索未设置的属性"
   },
   "publish": {
     "project_file": "src\\SwashbucklerDiary.Maui\\SwashbucklerDiary.Maui.csproj",

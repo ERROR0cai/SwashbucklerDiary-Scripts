@@ -47,6 +47,7 @@ def load_config(path):
                 {PurePosixPath(x["source"]).name for x in paths["chart_templates"]} ==
                 {"WritingChartBuilder.cs", "WritingChartsPage.razor", "WritingChartsPage.razor.cs", "writingCharts.js"},
                 "模板源文件名必须与内置模板一致")
+        c["features"].setdefault("search_missing", "搜索未设置的属性")
         c["features"].setdefault("media_sort", "媒体库按添加时间或日记时间排序")
         c["features"].setdefault("diary_share_actions", "日记分享扩展与 Windows 本地图片截图修复")
         for k in ("charts", "calibration", "achievements", "time", "date", "frameworks", "screenshot_limit",
@@ -237,6 +238,4 @@ def render_chart_template(name, data, config):
                  f'public int OverviewTitlePercent {{ get; set; }} = {ch["overview_title_percent"]};', "综合图默认字号")
         s = once(s, r'\.Take\(100\)', f'.Take({ch["search_result_limit"]})', "搜索条数")
         s = once(s, r'const int previewLength = 100;', f'const int previewLength = {ch["preview_length"]};', "摘要长度")
-        size = f'{ch["image_stream_max_bytes"]:,}'.replace(",", "_")
-        s = once(s, r'reference\.OpenReadStreamAsync\(100_000_000\)', f'reference.OpenReadStreamAsync({size})', "图表图片流上限")
     return (b"\xef\xbb\xbf" if bom else b"") + s.encode("utf-8")

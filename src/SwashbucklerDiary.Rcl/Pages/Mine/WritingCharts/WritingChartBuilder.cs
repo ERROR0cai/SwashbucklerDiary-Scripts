@@ -8,13 +8,18 @@ using SwashbucklerDiary.Shared;
 namespace SwashbucklerDiary.Rcl.Pages;
 
 // Self-contained SVG charts. Uses the same word count as the Mine statistics card.
-internal static class WritingChartBuilder
+internal static partial class WritingChartBuilder
 {
     private const int ChartTitleFontSize = 25;
     private const int BarLabelFontSize = 18;
     private const int BarValueFontSize = 15;
     private const int LineLabelFontSize = 15;
-    internal sealed record Entry(Guid Id, DateOnly Day, string Title, int Words, string Content);
+    internal sealed record Entry(Guid Id, DateOnly Day, string Title, int Words, string Content)
+    {
+        public string? Mood { get; init; }
+        public string? Location { get; init; }
+        public string[] Tags { get; init; } = [];
+    }
     internal sealed record Chart(string Key, string Title, string Svg, int Width, int Height)
     {
         internal string DataUrl => "data:image/svg+xml;base64," +
@@ -28,7 +33,7 @@ internal static class WritingChartBuilder
         internal int[]? RowHeights { get; init; }
     }
     internal sealed record FontScale(double Title = 1, double Label = 1);
-    internal sealed class Options
+    internal sealed partial class Options
     {
         public DateOnly? Start { get; set; }
         public DateOnly? End { get; set; }
@@ -52,7 +57,11 @@ internal static class WritingChartBuilder
     internal static List<Entry> Read(IEnumerable<DiaryModel> diaries) => diaries
         .Where(d => !d.Template)
         .Select(d => new Entry(d.Id, DateOnly.FromDateTime(d.CreateTime),
-            d.Title ?? "无标题", d.GetWordCount(), d.Content ?? "")).ToList();
+            d.Title ?? "无标题", d.GetWordCount(), d.Content ?? "")
+        {
+            Mood = d.Mood, Location = d.Location,
+            Tags = (d.Tags ?? []).Select(t => t.Name ?? "").Where(t => !string.IsNullOrWhiteSpace(t)).ToArray()
+        }).ToList();
 
     internal static List<Chart> Build(List<Entry> source, Options options,
         IReadOnlyDictionary<string, FontScale>? fonts = null)
@@ -80,6 +89,7 @@ internal static class WritingChartBuilder
             throw new ArgumentException("年份须在 1 到 9999 之间。");
 
         var charts = new List<Chart>();
+        charts.AddRange(AdditionalCharts(full, filtered, options, fonts));
         if (options.Daily)
             charts.Add(Bars("daily", $"单日总字数 Top {options.DailyTop}",
                 ForChart("daily").GroupBy(d => d.Day).Select(g => (g.Key.ToString("yyyy-MM-dd"),
@@ -160,7 +170,7 @@ internal static class WritingChartBuilder
 
     private static Chart Bars(string key, string title, List<(string Label, long Value)> rows,
         string color, bool longTitles = false, string unit = "字", FontScale? font = null,
-        int? targetHeight = null, int[]? sharedRowHeights = null)
+        int? targetHeight = null, int[]? sharedRowHeights = null, int? sharedRowStart = null)
     {
         font ??= new FontScale();
         double textScale = font.Label;
@@ -207,7 +217,7 @@ internal static class WritingChartBuilder
             : (int)Math.Ceiling((key == "streak" &&
                 EstimateWidth(r.Label, BarLabelFontSize, textScale) * 1.15 > barX - 45
                 ? 44 : 38) * textScale)).ToArray();
-        int rowStart = Math.Max(110, (int)Math.Ceiling(30 * font.Title + 75));
+        int rowStart = sharedRowStart ?? Math.Max(110, (int)Math.Ceiling(30 * font.Title + 75));
         if (sharedRowHeights is not null &&
             sharedRowHeights.Length == rowHeights.Length)
         {
@@ -217,7 +227,7 @@ internal static class WritingChartBuilder
         int height = Math.Max(naturalHeight, targetHeight ?? naturalHeight);
         // Only a paired chart in the overview supplies targetHeight. Its extra
         // height goes into the actual bars, not an empty area below the plot.
-        int extra = sharedRowHeights is null && targetHeight is not null && rows.Count > 0
+        int extra = targetHeight is not null && rows.Count > 0
             ? Math.Max(0, height - (rowStart + 30 + rowHeights.Sum())) : 0;
         int extraPerRow = rows.Count > 0 ? extra / rows.Count : 0;
         int remainder = rows.Count > 0 ? extra % rows.Count : 0;
@@ -232,7 +242,9 @@ internal static class WritingChartBuilder
             var label = rows[i].Label;
 
             int addedHeight = extraPerRow + (i < remainder ? 1 : 0);
-            int thickness = 14 + addedHeight;
+            // Grow the bars with the available space, keeping very short lists
+            // readable when paired with a much longer list.
+            int thickness = Math.Min(14 + addedHeight, Math.Max(14, (int)Math.Ceiling(48 * textScale)));
 
             // 当前行的垂直中心
             double centerY = y + (rowHeights[i] + addedHeight) / 2d;
@@ -445,10 +457,10 @@ internal static class WritingChartBuilder
         return End("heatmap", title, b, width, height);
     }
 
-    internal static Chart Overview(List<Chart> charts, double titleScale = 1)
+    internal static Chart Overview(List<Chart> charts, double titleScale = 1, bool preserve = false, string? dateRange = null)
     {
         const int width = 2480, margin = 20, gap = 24;
-        var groups = new[] { new[] { "daily", "monthly" }, new[] { "yearly", "monthlyLine" },
+        var groups = new[] { new[] { "basic" }, new[] { "mood", "location" }, new[] { "tags" }, new[] { "daily", "monthly" }, new[] { "yearly", "monthlyLine" },
             new[] { "heatmap" }, new[] { "longest", "streak" } };
         var active = groups.Select(keys =>
         {
@@ -464,17 +476,19 @@ internal static class WritingChartBuilder
                         .Zip(row[1].RowHeights!, (a, b) => Math.Max(a, b))
                         .ToArray();
 
+                    int sharedStart = row.Max(c => Math.Max(110, (int)Math.Ceiling(30 * c.TitleScale + 75)));
+                    int targetHeight = Math.Max(260, sharedStart + 30 + sharedHeights.Sum());
                     row = row.Select(c =>
                         Bars(c.Key, c.Title, c.BarRows!, c.BarColor, c.LongTitles,
                             c.BarUnit, new FontScale(c.TitleScale, c.LabelScale),
-                            sharedRowHeights: sharedHeights)
+                            targetHeight, sharedHeights, sharedStart)
                     ).ToList();
                 }
                 else
                 {
                     int targetHeight = row.Max(c => c.Height);
 
-                    row = row.Select(c => c.Height == targetHeight ? c :
+                    row = row.Select(c =>
                         Bars(c.Key, c.Title, c.BarRows!, c.BarColor, c.LongTitles,
                             c.BarUnit, new FontScale(c.TitleScale, c.LabelScale),
                             targetHeight)
@@ -485,11 +499,14 @@ internal static class WritingChartBuilder
         }).Where(g => g.Count > 0).ToList();
         int CellWidth(List<Chart> group) => group.Count == 1
             ? width - 2 * margin : (width - 2 * margin - gap) / 2;
-        int RowHeight(List<Chart> group) => group.Max(c =>
-            (int)Math.Ceiling(c.Height * (double)CellWidth(group) / c.Width));
+        bool PairedPies(List<Chart> group) => group.Count == 2 &&
+            group.All(c => c.Key is "mood" or "location");
+        int RowHeight(List<Chart> group) => PairedPies(group)
+            ? (int)Math.Ceiling(group.Max(c => c.Height) * (double)CellWidth(group) / group.Max(c => c.Width))
+            : group.Max(c => (int)Math.Ceiling(c.Height * (double)CellWidth(group) / c.Width));
         int startY = Math.Max(95, (int)Math.Ceiling(30 * titleScale + 65));
         int height = startY + active.Sum(RowHeight) + Math.Max(0, active.Count - 1) * gap + margin;
-        var b = Begin(width, height, "侠客日记 · 写作统计", titleScale);
+        var b = Begin(width, height, "侠客日记 · 写作统计" + (dateRange is null ? "" : $"（{dateRange}）"), titleScale);
         int y = startY;
         foreach (var group in active)
         {
@@ -502,8 +519,18 @@ internal static class WritingChartBuilder
                 var inner = chart.Svg;
                 int beginning = inner.IndexOf('>') + 1;
                 int ending = inner.LastIndexOf("</svg>", StringComparison.Ordinal);
-                b.Append($"<svg x='{x}' y='{y}' width='{cellWidth}' height='{rowHeight}' viewBox='0 0 {chart.Width} {chart.Height}' preserveAspectRatio='xMinYMin meet'>");
-                b.Append(inner[beginning..ending]).Append("</svg>");
+                if (PairedPies(group))
+                {
+                    int sharedWidth = group.Max(c => c.Width), sharedHeight = group.Max(c => c.Height);
+                    int dx = (sharedWidth - chart.Width) / 2, dy = (sharedHeight - chart.Height) / 2;
+                    b.Append($"<svg x='{x}' y='{y}' width='{cellWidth}' height='{rowHeight}' viewBox='0 0 {sharedWidth} {sharedHeight}' preserveAspectRatio='xMinYMin meet'>");
+                    b.Append($"<g transform='translate({dx} {dy})'>").Append(inner[beginning..ending]).Append("</g></svg>");
+                }
+                else
+                {
+                    b.Append($"<svg x='{x}' y='{y}' width='{cellWidth}' height='{rowHeight}' viewBox='0 0 {chart.Width} {chart.Height}' preserveAspectRatio='xMinYMin meet'>");
+                    b.Append(inner[beginning..ending]).Append("</svg>");
+                }
                 x += cellWidth + gap;
             }
             y += rowHeight + gap;

@@ -1,319 +1,315 @@
 @page "/writingCharts"
 @namespace SwashbucklerDiary.Rcl.Pages
 @inherits ImportantComponentBase
-@using SwashbucklerDiary.Rcl.Pages
+@using SwashbucklerDiary.Rcl.Components
+@using System.Globalization
 
-<AppBar Title="@(I18n.T("Writing charts"))" OnClick="NavigateToBack">
+<AppBar>
+    <MButton Icon="true" OnClick="NavigateToBack"><MIcon>arrow_back</MIcon></MButton>
+    <MToolbarTitle Class="font-weight-bold flex-grow-1">@(I18n.T("Writing charts"))</MToolbarTitle>
 </AppBar>
-
 <ScrollContainer>
-    <div class="writing-charts-page">
-        <p>统计当前数据库中的非模板日记，字数规则与个人主页一致。按“创建时间”归属日期。</p>
+    <div class="writing-charts-page" @ref="chartRoot">
+        <p>统计非模板日记，按创建日期归属。基础信息默认不应用黑名单。</p>
         <fieldset disabled="@busy">
             <div class="writing-chart-settings">
-                <label>开始日期 <input type="text" placeholder="yyyy-MM-dd" value="@startText" @onchange="StartChanged" disabled="@busy" /></label>
-                <label>结束日期 <input type="text" placeholder="yyyy-MM-dd" value="@endText" @onchange="EndChanged" disabled="@busy" /></label>
-                <label>月度折线图年份（留空为最新年份）
-                    <input type="number" min="1" max="9999" @bind="monthlyYearText" @bind:after="SettingsChanged"
-                           disabled="@busy" />
-                </label>
-                <label>热力图年份（留空为最新年份）
-                    <input type="number" min="1" max="9999" @bind="heatmapYearText" @bind:after="SettingsChanged"
-                           disabled="@busy" />
-                </label>
+                <label>开始日期 <input placeholder="yyyy-MM-dd" value="@startText" @onchange="StartChanged" /></label>
+                <label>结束日期 <input placeholder="yyyy-MM-dd" value="@endText" @onchange="EndChanged" /></label>
+                <label>月度折线图年份 <input type="number" min="1" max="9999" @bind="monthlyYearText" @bind:after="SettingsChanged" /></label>
+                <label>热力图年份 <input type="number" min="1" max="9999" @bind="heatmapYearText" @bind:after="SettingsChanged" /></label>
             </div>
             <div class="writing-chart-settings">
-                <label><input type="checkbox" @bind="daily" @bind:after="SettingsChanged" disabled="@busy" />
-                    单日总字数榜</label>
-                    <label>数量 <input type="number" min="1" max="50" @bind="dailyTop" @bind:after="SettingsChanged"
-                                         disabled="@busy" /></label>
-                        <label><input type="checkbox" @bind="monthly" @bind:after="SettingsChanged" disabled="@busy" />
-                            单月总字数榜</label>
-                            <label>数量 <input type="number" min="1" max="50" @bind="monthlyTop" @bind:after="SettingsChanged"
-                                                 disabled="@busy" /></label>
-                                <label><input type="checkbox" @bind="yearlyLine" @bind:after="SettingsChanged" disabled="@busy" />
-                                    年度总字数折线图</label>
-                                    <label><input type="checkbox" @bind="monthlyLine" @bind:after="SettingsChanged" disabled="@busy" />
-                                        指定年月度总字数折线图</label>
-                                        <label><input type="checkbox" @bind="heatmap" @bind:after="SettingsChanged" disabled="@busy" />
-                                            指定年逐日热力图</label>
-                                            <label><input type="checkbox" @bind="longest" @bind:after="SettingsChanged" disabled="@busy" />
-                                                单篇最长日记榜</label>
-                                                <label>数量 <input type="number" min="1" max="50" @bind="longestTop" @bind:after="SettingsChanged"
-                                                                     disabled="@busy" /></label>
-                                                    <label><input type="checkbox" @bind="streak" @bind:after="SettingsChanged" disabled="@busy" />
-                                                        连续写作天数榜</label>
-                                                        <label>数量 <input type="number" min="1" max="50" @bind="streakTop" @bind:after="SettingsChanged"
-                                                                             disabled="@busy" /></label>
-                                                        </div>
-                                                        <details class="writing-font-settings">
-                                                            <summary>单图字号（100%–300%）</summary>
-                                                            @foreach (var chart in FontOptions)
-                                                            {
-                                                                <div class="writing-font-row">
-                                                                    <span>@chart.Name</span>
-                                                                    <label>标题 <input type="number" min="100" max="300" step="5"
-                                                                        @bind="chartFonts[chart.Key].TitlePercent" @bind:after="SettingsChanged" /> %</label>
-                                                                    <label>标签 <input type="number" min="100" max="300" step="5"
-                                                                        @bind="chartFonts[chart.Key].LabelPercent" @bind:after="SettingsChanged" /> %</label>
-                                                                </div>
-                                                            }
-                                                        </details>
-                                                        <details class="writing-font-settings">
-                                                            <summary>综合图各子图字号（100%–300%）</summary>
-                                                            @foreach (var chart in FontOptions)
-                                                            {
-                                                                var font = overviewFonts[chart.Key];
-                                                                <div class="writing-font-row">
-                                                                    <span>@chart.Name</span>
-                                                                    <label>标题 <input type="number" min="100" max="300" step="5"
-                                                                        @bind="font.TitlePercent" @bind:after="SettingsChanged" disabled="@font.UseSingle" /> %</label>
-                                                                    <label>标签 <input type="number" min="100" max="300" step="5"
-                                                                        @bind="font.LabelPercent" @bind:after="SettingsChanged" disabled="@font.UseSingle" /> %</label>
-                                                                    <label><input type="checkbox" @bind="font.UseSingle" @bind:after="SettingsChanged" /> 与单图一致</label>
-                                                                </div>
-                                                            }
-                                                        </details>
-                                                        <div class="writing-chart-settings">
-                                                            <label>综合图主标题字号 <input type="number" min="100" max="300" step="5" @bind="overviewTitlePercent"
-                                                                @bind:after="SettingsChanged" /> %</label>
-                                                                <label><input type="checkbox" @bind="rememberSettings" @bind:after="RememberChanged" disabled="@busy" />
-                                                                    记住本页选择</label>
-                                                                    <button type="button" @onclick="ResetSettings" disabled="@busy">重置选项</button>
-                                                                </div>
-                                                                <details>
-                                                                    <summary>黑名单（按日记 Id）</summary>
-                                                                    <div class="writing-chart-settings">
-                                                                        <label>预设槽位
-                                                                            <select @bind="selectedSlot">
-                                                                                @for (int slot = 1; slot <= 10; slot++)
-                                                                                {
-                                                                                    <option value="@slot">@slot 号 @(blacklistSlots.ContainsKey(slot) ? "（已保存）" : "（空）")</option>
-                                                                                }
-                                                                            </select>
-                                                                        </label>
-                                                                        <button type="button" @onclick="LoadBlacklistSlot">载入预设</button>
-                                                                        <button type="button" @onclick="SaveBlacklistSlot">保存到此槽位</button>
-                                                                        <button type="button" @onclick="ImportPresetBlacklist">合并所选预设</button>
-                                                                        <button type="button" @onclick="ClearBlacklist">清空黑名单</button>
-                                                                    </div>
-                                                                    <p>1–10 号均可保存。载入会替换当前名单，合并会去重。</p>
-                                                                    @if (!string.IsNullOrEmpty(blacklistNotice))
-                                                                    {
-                                                                        <p role="status">@blacklistNotice</p>
-                                                                    }
-                                                                    @if (recoveredSlotOne is not null)
-                                                                    {
-                                                                        <button type="button" @onclick="LoadRecoveredSlotOne">载入升级前的 1 号预设备份</button>
-                                                                    }
-                                                                    <p>每行一个 Id，也可用逗号分隔。</p>
-                                                                    <div class="writing-chart-settings">
-                                                                        <span>应用黑名单的图表</span>
-                                                                        @foreach (var chart in FontOptions)
-                                                                        {
-                                                                            <label><input type="checkbox" checked="@blacklistCharts.Contains(chart.Key)"
-                                                                                @onchange="e => SetBlacklistChart(chart.Key, e)" disabled="@busy" /> @chart.Name</label>
-                                                                        }
-                                                                    </div>
-                                                                    <p>勾选后对应图表排除名单中的日记，综合图中的对应子图使用相同设置。</p>
-                                                                    <textarea rows="5" placeholder="在下面的日记索引中复制 Id" @bind="excludedText" @bind:event="oninput"
-                                                                              @bind:after="BlacklistChanged" disabled="@busy"></textarea>
-                                                                    <label>查找日记 <input type="search" placeholder="标题、正文或 Id" @bind="searchText" @bind:event="oninput" disabled="@busy" /></label>
-                                                                    <div class="writing-diary-index">
-                                                                        @foreach (var diary in MatchingDiaries)
-                                                                        {
-                                                                            <div>@diary.Day.ToString("yyyy-MM-dd") · @diary.Title · @diary.Words 字<br /><code>@diary.Id</code>
-                                                                                <p class="writing-diary-preview">@DiaryPreview(diary)</p>
-                                                                                <button type="button" @onclick="() => CopyDiaryId(diary.Id)">复制</button>
-                                                                                <button type="button" @onclick="() => WriteDiaryToBlacklist(diary.Id)">写入黑名单</button>
-                                                                            </div>
-                                                                        }
-                                                                    </div>
-                                                                </details>
-                                                                <button type="button" class="writing-primary" @onclick="Generate" disabled="@busy">生成图片</button>
-                                                            </fieldset>
-                                                            @if (!string.IsNullOrEmpty(error))
-                                                            {
-                                                                <p role="alert" class="writing-error">@error</p>
-                                                            }
-                                                            @if (busy)
-                                                            {
-                                                                <div class="writing-busy" role="status" aria-live="assertive">
-                                                                    <div>正在生成图片，请稍候…</div>
-                                                                </div>
-                                                            }
-                                                            @if (images.Count > 0)
-                                                            {
-                                                                <div class="writing-results">
-                                                                    @foreach (var image in images)
-                                                                    {
-                                                                        <section>
-                                                                            <div class="writing-result-heading">
-                                                                                <h2>@image.Title</h2>
-                                                                                <button type="button" disabled="@busy" @onclick="() => Save(image)">保存 PNG</button>
-                                                                            </div>
-                                                                            <img src="@image.PreviewUrl" alt="@image.Title" loading="lazy" />
-                                                                        </section>
-                                                                    }
-                                                                </div>
-                                                            }
-                                                        </div>
-                                                    </ScrollContainer>
-
-                                                    <style>
-                                                        .writing-charts-page {
-                                                            padding: 20px;
-                                                            max-width: 1200px;
-                                                            margin: auto;
-                                                        }
-
-                                                        .writing-charts-page fieldset {
-                                                            border: 0;
-                                                            padding: 0;
-                                                            margin: 0;
-                                                            min-width: 0;
-                                                        }
-
-                                                        .writing-chart-settings {
-                                                            display: flex;
-                                                            flex-wrap: wrap;
-                                                            gap: 12px 24px;
-                                                            margin: 16px 0;
-                                                        }
-
-                                                        .writing-chart-settings label {
-                                                            display: flex;
-                                                            align-items: center;
-                                                            gap: 6px;
-                                                        }
-
-                                                        .writing-chart-settings input[type=number] {
-                                                            width: 70px;
-                                                        }
-
-                                                        .writing-font-settings {
-                                                            margin: 16px 0;
-                                                        }
-
-                                                        .writing-font-row {
-                                                            display: flex;
-                                                            flex-wrap: wrap;
-                                                            align-items: center;
-                                                            gap: 8px 16px;
-                                                            padding: 8px 0;
-                                                            border-bottom: 1px solid #aaa6;
-                                                        }
-
-                                                        .writing-font-row > span {
-                                                            min-width: 180px;
-                                                        }
-
-                                                        .writing-font-row label {
-                                                            display: inline-flex;
-                                                            align-items: center;
-                                                            gap: 5px;
-                                                        }
-
-                                                        .writing-font-row input[type=number] {
-                                                            width: 70px;
-                                                        }
-
-                                                        .writing-chart-settings input[type=date] {
-                                                            width: 160px;
-                                                        }
-
-                                                        .writing-charts-page input,
-                                                        .writing-charts-page textarea {
-                                                            color: inherit;
-                                                            background: rgba(140, 140, 140, .1);
-                                                            border: 1px solid #9a9a9a;
-                                                            border-radius: 5px;
-                                                            padding: 5px;
-                                                        }
-
-                                                        .writing-charts-page textarea {
-                                                            display: block;
-                                                            width: 100%;
-                                                            resize: vertical;
-                                                        }
-
-                                                        .writing-diary-index {
-                                                            max-height: 230px;
-                                                            overflow: auto;
-                                                            margin: 8px 0 18px;
-                                                        }
-
-                                                        .writing-diary-index div {
-                                                            padding: 5px;
-                                                            border-bottom: 1px solid #aaa6;
-                                                            overflow-wrap: anywhere;
-                                                        }
-
-                                                        .writing-diary-preview {
-                                                            margin: 5px 0 8px;
-                                                            font-size: 0.9rem;
-                                                            opacity: 0.85;
-                                                            overflow-wrap: anywhere;
-                                                        }
-
-                                                        .writing-charts-page button {
-                                                            cursor: pointer;
-                                                            padding: 8px 14px;
-                                                            border-radius: 7px;
-                                                            border: 1px solid #7493b8;
-                                                            color: inherit;
-                                                        }
-
-                                                        .writing-charts-page button:disabled {
-                                                            cursor: wait;
-                                                        }
-
-                                                        .writing-primary {
-                                                            background: #376ea9;
-                                                            color: white !important;
-                                                        }
-
-                                                        .writing-error {
-                                                            color: #c04444;
-                                                        }
-
-                                                        .writing-results {
-                                                            display: grid;
-                                                            gap: 22px;
-                                                            margin-top: 20px;
-                                                        }
-
-                                                        .writing-results section {
-                                                            border-radius: 10px;
-                                                            padding: 12px;
-                                                            background: rgba(140, 140, 140, .08);
-                                                        }
-
-                                                        .writing-results img {
-                                                            width: 100%;
-                                                            height: auto;
-                                                            display: block;
-                                                        }
-
-                                                        .writing-result-heading {
-                                                            display: flex;
-                                                            justify-content: space-between;
-                                                            align-items: center;
-                                                        }
-
-                                                        .writing-result-heading h2 {
-                                                            font-size: 1.1rem;
-                                                        }
-
-                                                        .writing-busy {
-                                                            position: fixed;
-                                                            z-index: 99999;
-                                                            inset: 0;
-                                                            background: #162338bd;
-                                                            display: grid;
-                                                            place-items: center;
-                                                            color: white;
-                                                            font-size: 1.25rem;
-                                                            pointer-events: all;
-                                                        }
-                                                    </style>
+                <label><input type="checkbox" @bind="basic" @bind:after="ExtraChanged" /> 基础信息</label>
+                <label><input type="checkbox" @bind="mood" @bind:after="ExtraChanged" /> 心情比例</label>
+                <label><input type="checkbox" @bind="location" @bind:after="ExtraChanged" /> 位置比例</label>
+                <label><input type="checkbox" @bind="tags" @bind:after="ExtraChanged" /> 标签比例</label>
+            </div>
+            <label>位置统计
+                <select value="@(groupLocations ? "B" : "A")" @onchange="ChangeLocationMode">
+                    <option value="A">A 日记记录的位置</option>
+                    <option value="B">B 按手动分类合并</option>
+                </select>
+            </label>
+            @if (groupLocations)
+            {
+                <p>当前按分类统计，已归类 @extra.Groups.Count 个位置。修改后请重新生成单图。</p>
+            }
+            <div class="writing-chart-settings">
+                <label><input type="checkbox" @bind="daily" @bind:after="SettingsChanged" /> 单日总字数榜</label>
+                <label>数量 <input type="number" min="1" max="50" @bind="dailyTop" @bind:after="SettingsChanged" /></label>
+                <label><input type="checkbox" @bind="monthly" @bind:after="SettingsChanged" /> 单月总字数榜</label>
+                <label>数量 <input type="number" min="1" max="50" @bind="monthlyTop" @bind:after="SettingsChanged" /></label>
+                <label><input type="checkbox" @bind="yearlyLine" @bind:after="SettingsChanged" /> 年度总字数折线图</label>
+                <label><input type="checkbox" @bind="monthlyLine" @bind:after="SettingsChanged" /> 月度总字数折线图</label>
+                <label><input type="checkbox" @bind="heatmap" @bind:after="SettingsChanged" /> 逐日字数热力图</label>
+                <label><input type="checkbox" @bind="longest" @bind:after="SettingsChanged" /> 单篇最长日记榜</label>
+                <label>数量 <input type="number" min="1" max="50" @bind="longestTop" @bind:after="SettingsChanged" /></label>
+                <label><input type="checkbox" @bind="streak" @bind:after="SettingsChanged" /> 连续写作天数榜</label>
+                <label>数量 <input type="number" min="1" max="50" @bind="streakTop" @bind:after="SettingsChanged" /></label>
+            </div>
+            <details>
+                <summary>单图字号（100%–300%）</summary>
+                @foreach (var chart in FontOptions.Concat(ExtraCharts))
+                {
+                    var font = chartFonts.TryGetValue(chart.Key, out var oldFont) ? oldFont : extra.SingleFonts[chart.Key];
+                    <div class="writing-font-row">
+                        <span>@chart.Name</span>
+                        <label>标题 <input type="number" min="100" max="300" step="5" @bind="font.TitlePercent" @bind:after="FontSettingsChanged" /> %</label>
+                        <label>标签 <input type="number" min="100" max="300" step="5" @bind="font.LabelPercent" @bind:after="FontSettingsChanged" /> %</label>
+                    </div>
+                }
+            </details>
+            <details>
+                <summary>综合图各子图字号（100%–300%）</summary>
+                @foreach (var chart in FontOptions.Concat(ExtraCharts))
+                {
+                    var font = overviewFonts.TryGetValue(chart.Key, out var oldFont) ? oldFont : extra.OverviewFonts[chart.Key];
+                    <div class="writing-font-row">
+                        <span>@chart.Name</span>
+                        <label>标题 <input type="number" min="100" max="300" step="5" @bind="font.TitlePercent" @bind:after="FontSettingsChanged" disabled="@font.UseSingle" /> %</label>
+                        <label>标签 <input type="number" min="100" max="300" step="5" @bind="font.LabelPercent" @bind:after="FontSettingsChanged" disabled="@font.UseSingle" /> %</label>
+                        <label><input type="checkbox" @bind="font.UseSingle" @bind:after="FontSettingsChanged" /> 与单图一致</label>
+                    </div>
+                }
+                <label>综合图主标题 <input type="number" min="100" max="300" step="5" @bind="overviewTitlePercent" @bind:after="SettingsChanged" /> %</label>
+            </details>
+            <div class="writing-chart-settings">
+                <label>饼图标签显示下限
+                    <input type="number" min="0" max="100" step="0.1"
+                           value="@extra.PieLabelMinPercent.ToString(CultureInfo.InvariantCulture)" @onchange="ChangePieThreshold" /> %
+                </label>
+                <span>低于此比例隐藏外侧标签和连接线，0 显示全部。</span>
+            </div>
+            <details>
+                <summary>位置归纳</summary>
+                <div class="writing-chart-settings">
+                    <label>位置归纳预设 <select @bind="locationSlot">
+                        @for (int slot = 1; slot <= 10; slot++)
+                        {
+                            <option value="@slot">@slot 号 @(extra.LocationSlots.ContainsKey(slot) ? "（已保存）" : "（空）")</option>
+                        }
+                    </select></label>
+                    <button type="button" @onclick="LoadLocationSlot">载入预设</button>
+                    <button type="button" @onclick="SaveLocationSlot">保存预设</button>
+                </div>
+                <label>
+                    <input type="checkbox" @bind="extra.ExcludeOtherCategoryLocations" @bind:after="ExtraChanged" />
+                    排除其它类别的位置
+                </label>
+                <p>先添加类别，再勾选位置。选择会自动保存，已属于其他类别的位置会移到当前类别。</p>
+                <div class="writing-chart-settings">
+                    <label>新类别 <input @bind="newCategory" /></label>
+                    <button type="button" @onclick="AddCategory">添加类别</button>
+                    <label>当前类别
+                        <select value="@selectedCategory" @onchange="ChangeCategory">
+                            <option value="">请选择</option>
+                            @foreach (var name in extra.Categories) { <option value="@name">@name</option> }
+                        </select>
+                    </label>
+                    <button type="button" disabled="@(selectedCategory.Length == 0)" @onclick="DeleteCategory">删除类别</button>
+                </div>
+                @if (selectedCategory.Length > 0)
+                {
+                    <div class="writing-choice-list">
+                        @foreach (var name in CategoryLocations)
+                        {
+                            <label><input type="checkbox" checked="@categorySelection.Contains(name)" @onchange="e => ToggleLocation(name, e)" />
+                                @name @if (extra.Groups.TryGetValue(name, out var group)) { <small>（@group）</small> }
+                            </label>
+                        }
+                    </div>
+                    <button type="button" @onclick="ApplyCategory">保存位置选择</button>
+                }
+            </details>
+            <details>
+                <summary>黑名单</summary>
+                <details>
+                    <summary>日记黑名单</summary>
+                    <div class="writing-chart-settings">
+                        <label>预设槽位 <select @bind="selectedSlot">
+                            @for (int slot = 1; slot <= 10; slot++)
+                            {
+                                <option value="@slot">@slot 号 @(blacklistSlots.ContainsKey(slot) ? "（已保存）" : "（空）")</option>
+                            }
+                        </select></label>
+                        <button type="button" @onclick="LoadBlacklistSlot">载入预设</button>
+                        <button type="button" @onclick="SaveBlacklistSlot">保存预设</button>
+                        <button type="button" @onclick="ImportPresetBlacklist">合并所选预设</button>
+                        <button type="button" @onclick="ClearBlacklist">清空</button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(blacklistNotice)) { <p>@blacklistNotice</p> }
+                    @if (recoveredSlotOne is not null) { <button type="button" @onclick="LoadRecoveredSlotOne">恢复旧 1 号预设</button> }
+                    <p>每行一个日记 Id，也可用逗号分隔。</p>
+                    <textarea rows="5" @bind="excludedText" @bind:event="oninput" @bind:after="BlacklistChanged"></textarea>
+                    <div class="writing-chart-settings">
+                        @foreach (var chart in FontOptions.Concat(ExtraCharts))
+                        {
+                            <label><input type="checkbox" checked="@blacklistCharts.Contains(chart.Key)" @onchange="e => SetBlacklistChart(chart.Key, e)" /> @chart.Name</label>
+                        }
+                    </div>
+                    <label>查找日记 <input type="search" @bind="searchText" @bind:event="oninput" /></label>
+                    <div class="writing-diary-index">
+                        @foreach (var diary in MatchingDiaries)
+                        {
+                            <div>@diary.Day.ToString("yyyy-MM-dd") · @diary.Title · @diary.Words 字<br /><code>@diary.Id</code>
+                                <p>@DiaryPreview(diary)</p>
+                                <button type="button" @onclick="() => CopyDiaryId(diary.Id)">复制</button>
+                                <button type="button" @onclick="() => WriteDiaryToBlacklist(diary.Id)">写入黑名单</button>
+                            </div>
+                        }
+                    </div>
+                </details>
+                <details>
+                    <summary>心情、位置、标签黑名单</summary>
+                    <label>名单类型
+                        <select value="@blacklistKind" @onchange="ChangeBlacklistKind">
+                            <option value="mood">心情</option>
+                            <option value="location">位置</option>
+                            <option value="tags">标签</option>
+                        </select>
+                    </label>
+                    <p>勾选多个项目后统一应用。心情和位置可分别设为无视或视为无。</p>
+                    <div class="writing-chart-settings">
+                        <button type="button" @onclick="SelectAllBlacklist">全选</button>
+                        <button type="button" @onclick="() => blacklistSelection.Clear()">取消全选</button>
+                        @if (blacklistKind != "tags")
+                        {
+                            <select @bind="bulkMode"><option value="ignore">无视</option><option value="missing">视为无</option></select>
+                            <button type="button" @onclick="SetBulkMode">设置已选模式</button>
+                        }
+                    </div>
+                    <div class="writing-chart-settings">
+                        <label>补充名称 <input @bind="blacklistInput" /></label>
+                        <button type="button" @onclick="StageBlacklistName">加入待选名单</button>
+                    </div>
+                    <div class="writing-choice-list">
+                        @foreach (var name in BlacklistNames.Concat(blacklistSelection.Keys).Distinct(StringComparer.Ordinal))
+                        {
+                            <div>
+                                <label><input type="checkbox" checked="@blacklistSelection.ContainsKey(name)" @onchange="e => ToggleBlacklist(name, e)" />
+                                    @DisplayName(blacklistKind, name)
+                                </label>
+                                @if (blacklistKind != "tags" && blacklistSelection.TryGetValue(name, out var missing))
+                                {
+                                    <select value="@(missing ? "missing" : "ignore")" @onchange="e => SetItemMode(name, e)">
+                                        <option value="ignore">无视</option><option value="missing">视为无</option>
+                                    </select>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <button type="button" @onclick="ApplyBlacklistSelection">应用黑名单选择</button>
+                    <p>无视会移除对应饼图基数中的日记。标签只排除对应标签。位置先匹配原始名称，再分类。</p>
+                    <div class="writing-chart-settings">
+                        <label>本类预设 <select @bind="extraSlot">
+                            @for (int slot = 1; slot <= 10; slot++)
+                            {
+                                <option value="@slot">@slot 号 @(extra.Slots[blacklistKind].ContainsKey(slot) ? "（已保存）" : "（空）")</option>
+                            }
+                        </select></label>
+                        <button type="button" @onclick="LoadExtraSlot">载入预设</button>
+                        <button type="button" @onclick="SaveExtraSlot">保存预设</button>
+                    </div>
+                </details>
+            </details>
+            <div class="writing-chart-settings">
+                <label><input type="checkbox" @bind="rememberSettings" @bind:after="RememberChanged" /> 记住本页选择</label>
+                <button type="button" @onclick="ResetSettings">重置选项</button>
+            </div>
+            <button type="button" class="writing-primary" @onclick="Generate">生成单图</button>
+        </fieldset>
+        @if (!string.IsNullOrEmpty(error)) { <p role="alert" class="writing-error">@error</p> }
+        @if (busy) { <div class="writing-busy" role="status">正在生成，请稍候…</div> }
+        @if (images.Count > 0)
+        {
+            <div class="writing-results">
+                @foreach (var image in images)
+                {
+                    <section>
+                        <div class="writing-result-heading">
+                            <h2>@image.Title</h2>
+                            <button type="button" disabled="@busy" @onclick="() => SaveSvg(image.Svg, image.Key)">保存 PNG</button>
+                        </div>
+                        @if (image.Pie is not null)
+                        {
+                            <div class="writing-pie" data-pie="@image.Key" data-angle="@image.Rotation.ToString(CultureInfo.InvariantCulture)"
+                                 role="button" tabindex="0" aria-label="@($"查看 {image.Title}")"
+                                 @onclick="() => OpenChartPreview(image.Svg)" @onkeydown="e => PreviewKeyDown(e, image.Svg)">
+                                <img src="@image.Preview" alt="@image.Title" draggable="false" />
+                            </div>
+                            <label>旋转角度 <input type="range" min="0" max="359" step="1" data-pie-slider="@image.Key"
+                                value="@image.Rotation.ToString(CultureInfo.InvariantCulture)" disabled="@busy" /></label>
+                        }
+                        else
+                        {
+                            <button type="button" class="writing-preview-button" @onclick="() => OpenChartPreview(image.Svg)">
+                                <img src="@image.Preview" alt="@image.Title" />
+                            </button>
+                        }
+                    </section>
+                }
+                <button type="button" class="writing-primary" disabled="@busy" @onclick="GenerateOverview">继续生成综合概览</button>
+                @if (overviewSvg is not null)
+                {
+                    <section>
+                        <div class="writing-result-heading"><h2>综合概览</h2>
+                            <button type="button" @onclick='() => SaveSvg(overviewSvg, "overview")'>保存 PNG</button>
+                        </div>
+                        <button type="button" class="writing-preview-button" @onclick="() => OpenChartPreview(overviewSvg)">
+                            <img src="@OverviewPreview" alt="综合概览" />
+                        </button>
+                    </section>
+                }
+            </div>
+        }
+    </div>
+</ScrollContainer>
+<CustomMDialog Value="@(previewChartSvg is not null)" ValueChanged="PreviewVisibleChanged"
+               Fullscreen="true" Eager Transition="">
+    <MToolbar Class="preview-image-dialog__toolbar" Elevation="0">
+        <MButton Icon="true" OnClick="() => PreviewVisibleChanged(false)">
+            <MIcon>keyboard_arrow_left</MIcon>
+        </MButton>
+        <MSpacer></MSpacer>
+        <MButton Icon="true" OnClick="SavePreviewChart">
+            <MIcon>mdi:mdi-tray-arrow-down</MIcon>
+        </MButton>
+    </MToolbar>
+    @if (previewChartSvg is not null)
+    {
+        @if (previewError is not null)
+        {
+            <p class="writing-preview-error" role="alert">@previewError</p>
+        }
+        <div class="preview-image-dialog__image__wraper">
+            <div id="@previewId" class="preview-image-dialog__image">
+                <img src="@PreviewChartUrl" alt="图表预览" draggable="false" />
+            </div>
+        </div>
+    }
+</CustomMDialog>
+<style>
+    .writing-charts-page { padding:20px; max-width:1200px; margin:auto }
+    .writing-charts-page fieldset { border:0; padding:0; margin:0; min-width:0 }
+    .writing-chart-settings,.writing-font-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:12px 0 }
+    .writing-charts-page label { display:inline-flex; align-items:center; gap:6px }
+    .writing-charts-page input[type=number] { width:75px }
+    .writing-charts-page input,.writing-charts-page textarea,.writing-charts-page select { color:inherit; border:1px solid #999; border-radius:5px; padding:5px }
+    .writing-charts-page textarea { width:100% }
+    .writing-charts-page button { cursor:pointer; padding:8px 12px; border:1px solid #7493b8; border-radius:7px; color:inherit }
+    .writing-charts-page details { margin:12px 0 }
+    .writing-charts-page summary { cursor:pointer }
+    .writing-primary { background:#376ea9; color:white !important }
+    .writing-diary-index { max-height:230px; overflow:auto }
+    .writing-diary-index div { padding:6px; border-bottom:1px solid #aaa6; overflow-wrap:anywhere }
+    .writing-results { display:grid; gap:20px; margin-top:20px }
+    .writing-results section { padding:12px; border-radius:10px; background:#8881 }
+    .writing-results img { display:block; width:100%; height:auto }
+    .writing-results .writing-preview-button { display:block; width:100%; padding:0; border:0; cursor:zoom-in }
+    .writing-preview-error { position:fixed; top:65px; left:12px; right:12px; z-index:3; background:var(--m-theme-surface, white); color:#c04444; padding:8px }
+    .writing-result-heading { display:flex; justify-content:space-between; align-items:center }
+    .writing-choice-list { display:flex; flex-wrap:wrap; gap:8px 18px; max-height:280px; overflow:auto; padding:8px 0 }
+    .writing-pie { position:relative; -webkit-user-select:none; user-select:none; touch-action:none; user-select:none; cursor:grab }
+    .writing-error { color:#c04444 }
+    .writing-busy { position:fixed; inset:0; z-index:99999; display:grid; place-items:center; background:#162338bd; color:white }
+</style>
