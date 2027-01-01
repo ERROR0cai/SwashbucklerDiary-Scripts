@@ -1,78 +1,11 @@
-"""Prepare targeted achievement and picker edits before writing any project files."""
+"""Prepare targeted achievement edits before writing any project files."""
 import json
 import re
 from pathlib import Path
 
 def configure_paths(paths):
-    global ACHIEVEMENTS, PAGE, TIME, TIME_DIALOG, DATE
-    ACHIEVEMENTS, PAGE, TIME, TIME_DIALOG, DATE = (
-        Path(paths[k]) for k in ("achievement_data", "achievement_page", "time_picker", "time_dialog", "date_picker"))
-
-
-TIME_TEXT = '''@namespace SwashbucklerDiary.Rcl.Components
-@inherits DialogComponentBase
-
-<MultiSizeDisplay OnUpdate="UpdateDisplay">
-    <MobileContent>
-        <TimePickerDialog Visible="Visible"
-                          VisibleChanged="InternalVisibleChanged"
-                          Value="Value"
-                          ValueChanged="InternalValueChanged"
-                          Landscape="false">
-        </TimePickerDialog>
-    </MobileContent>
-
-    <DesktopContent>
-        <TimePickerDialog Visible="Visible"
-                          VisibleChanged="InternalVisibleChanged"
-                          Value="Value"
-                          ValueChanged="InternalValueChanged"
-                          Landscape="true">
-        </TimePickerDialog>
-    </DesktopContent>
-</MultiSizeDisplay>
-'''
-TIME_DIALOG_TEXT = '''@namespace SwashbucklerDiary.Rcl.Components
-@inherits DialogComponentBase
-
-<CustomMDialog Value="Visible"
-               ValueChanged="InternalVisibleChanged"
-               ContentClass="rounded-lg"
-               Width="@("auto")"
-               OnBeforeShowContent="BeforeShowContent">
-    <MTimePicker @bind-Value="internalValue"
-                 Landscape="@Landscape"
-                 Format="TimeFormat.Hr24"
-                 Scrollable>
-        <MSpacer></MSpacer>
-        <MButton Text="true"
-                 OnClick="HandleOnCancel">
-            @(I18n.T("Cancel"))
-        </MButton>
-        <MButton Text="true"
-                 Color="primary"
-                 OnClick="HandleOnOK">
-            @(I18n.T("OK"))
-        </MButton>
-    </MTimePicker>
-</CustomMDialog>
-
-@code {
-    [Microsoft.AspNetCore.Components.Parameter]
-    public bool Landscape { get; set; } = true;
-}
-'''
-DATE_TEXT = '''@namespace SwashbucklerDiary.Rcl.Components
-@inherits DialogComponentBase
-
-<DatePickerDialog Visible="Visible"
-                  VisibleChanged="InternalVisibleChanged"
-                  Value="Value"
-                  ValueChanged="InternalValueChanged"
-                  Min="desktopMin"
-                  Max="desktopMax">
-</DatePickerDialog>
-'''
+    global ACHIEVEMENTS, PAGE
+    ACHIEVEMENTS, PAGE = (Path(paths[k]) for k in ("achievement_data", "achievement_page"))
 
 
 def merge_locale(text, updates, newline):
@@ -200,27 +133,4 @@ def prepare_extra_changes(project, package, read_utf8, encode, parse_json, selec
             new = json.dumps(merged, ensure_ascii=False,
                              indent=2).replace('\n', nl) + nl
             add(ACHIEVEMENTS, old, new, bom)
-    pickers = []
-    if 'time' in selected:
-        settings = config['pickers']
-        boolean = lambda x: 'true' if x else 'false'
-        time_text = TIME_TEXT.replace('Landscape="false"', 'Landscape="__MOBILE__"')
-        time_text = time_text.replace('Landscape="true"', 'Landscape="' + boolean(settings['desktop_landscape']) + '"')
-        time_text = time_text.replace('__MOBILE__', boolean(settings['mobile_landscape']))
-        dialog_text = TIME_DIALOG_TEXT.replace('Format="TimeFormat.Hr24"', 'Format="' + settings['time_format'] + '"')
-        dialog_text = dialog_text.replace('Landscape { get; set; } = true;',
-                                          'Landscape { get; set; } = ' + boolean(settings['desktop_landscape']) + ';')
-        pickers.extend([
-            (TIME, time_text, ('MultiSizeTimePicker', 'TimePickerDialog', 'CustomPMobileTimePicker')),
-            (TIME_DIALOG, dialog_text, ('MTimePicker', 'TimeFormat.Hr')),
-        ])
-    if 'date' in selected:
-        pickers.append((DATE, DATE_TEXT, ('DatePickerDialog', 'CustomPMobileDatePicker')))
-    for rel, template, markers in pickers:
-        old, bom, nl = load(rel)
-        if not any(marker in old for marker in markers):
-            raise ValueError(f'选择器结构已变化，请检查 {rel}')
-        desired = template.replace('\n', nl)
-        # 保留相同模板供安装器登记版本，写入前会过滤无变化文件。
-        plan.append((project / rel, encode(desired, bom)))
     return plan

@@ -30,8 +30,10 @@ def load_config(path):
             require(isinstance(ins[k], str) and bool(ins[k]), "installer." + k)
         for k in ("state_filename", "backup_prefix"):
             require(not re.search(r'[\\/:*?"<>|]', ins[k]) and ins[k] not in (".", ".."), "installer." + k)
+        paths.setdefault("maui_project", "src/SwashbucklerDiary.Maui/SwashbucklerDiary.Maui.csproj")
+        c["features"].setdefault("frameworks", "Android 和 Windows 目标框架")
         for k in ("rcl_root", "mine_page", "locale", "maui_project", "achievement_page",
-                  "achievement_data", "time_picker", "time_dialog", "date_picker"):
+                  "achievement_data"):
             relative_path(paths[k])
         for k in ("mine_page_markup", "achievement_service", "achievement_interface"):
             relative_path(paths[k])
@@ -49,9 +51,8 @@ def load_config(path):
                 "模板源文件名必须与内置模板一致")
         c["features"].setdefault("search_missing", "搜索未设置的属性")
         c["features"].setdefault("media_sort", "媒体库按添加时间或日记时间排序")
-        c["features"].setdefault("diary_share_actions", "日记分享扩展与 Windows 本地图片截图修复")
-        for k in ("charts", "calibration", "achievements", "time", "date", "frameworks", "screenshot_limit",
-                  "media_sort", "diary_share_actions"):
+        c["features"].setdefault("diary_share_actions", "日记分享扩展")
+        for k in ("charts", "calibration", "achievements", "media_sort", "diary_share_actions", "frameworks"):
             require(isinstance(c["features"][k], str) and c["features"][k], "features." + k)
         for k in ("title", "translation", "icon", "route", "anchor_title", "anchor_icon"):
             require(isinstance(charts["menu"][k], str) and charts["menu"][k], "charts.menu." + k)
@@ -96,11 +97,6 @@ def load_config(path):
         for k in ("daily", "monthly", "yearly", "monthlyLine", "longest", "streak",
                   "text", "axis_text", "value_text", "muted_text", "axis", "background", "title"):
             require(re.fullmatch(r"#[0-9a-fA-F]{6}", charts["colors"][k]), "colors." + k)
-        for k in ("old_max_bytes", "max_bytes"):
-            require(type(c["screenshot"][k]) is int and c["screenshot"][k] > 0, "screenshot." + k)
-        require(isinstance(c["screenshot"]["previous_max_bytes"], list) and
-                all(type(n) is int and n > 0 for n in c["screenshot"]["previous_max_bytes"]), "previous_max_bytes")
-        require(PurePosixPath(c["screenshot"]["filename"]).name == c["screenshot"]["filename"], "screenshot.filename")
         require(isinstance(c["achievements"]["items"], list) and
                 isinstance(c["achievements"]["translations"], dict), "achievements")
         for x in c["achievements"]["items"]:
@@ -112,14 +108,6 @@ def load_config(path):
         legacy = c["achievements"]["legacy_word"]
         require(isinstance(legacy["name"], str) and type(legacy["steps"]) is int and legacy["steps"] > 0,
                 "achievements.legacy_word")
-        for k in ("mobile_landscape", "desktop_landscape"):
-            require(type(c["pickers"][k]) is bool, "pickers." + k)
-        require(re.fullmatch(r"TimeFormat\.Hr\d+", c["pickers"]["time_format"]), "pickers.time_format")
-        for k in ("source_base", "source_windows", "source_os"):
-            require(isinstance(c["frameworks"][k], str) and c["frameworks"][k], "frameworks." + k)
-        require(isinstance(c["frameworks"]["targets"], list) and c["frameworks"]["targets"] and
-                all(isinstance(x, str) and re.fullmatch(r"[\w.-]+", x) for x in c["frameworks"]["targets"]),
-                "frameworks.targets")
         require(isinstance(c["publish"]["project_file"], str), "publish.project_file")
         for k in ("windows", "android"):
             p = c["publish"][k]

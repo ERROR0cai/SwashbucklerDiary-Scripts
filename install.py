@@ -13,7 +13,7 @@ from pathlib import Path
 import extra_changes
 import achievement_recalculate
 import media_share_changes
-import screenshot_local_images
+from frameworks_changes import adjust_target_frameworks
 import search_missing_changes
 from extra_changes import merge_locale, prepare_extra_changes
 from config_runtime import load_config, render_chart_template, cs_string
@@ -21,7 +21,7 @@ from config_runtime import load_config, render_chart_template, cs_string
 
 def configure(config):
     global CONFIG, ROOT, CHART_FILES, CHART_SOURCES, MINE, LOCALE, MAUI
-    global FEATURES, TEMPLATE_FILES, STATE_NAME, FRAMEWORKS, TIME, TIME_DIALOG, DATE
+    global FEATURES, TEMPLATE_FILES, STATE_NAME
     CONFIG = config
     paths = config['paths']
     ROOT = Path(paths['rcl_root'])
@@ -30,15 +30,13 @@ def configure(config):
     MINE, LOCALE, MAUI = (Path(paths[k]) for k in ('mine_page', 'locale', 'maui_project'))
     extra_changes.configure_paths(paths)
     achievement_recalculate.configure_paths(paths)
-    TIME, TIME_DIALOG, DATE = (Path(paths[k]) for k in ('time_picker', 'time_dialog', 'date_picker'))
     for name in ("WritingChartExtras.cs", "WritingChartsPageExtras.cs"):
         rel = ROOT / "Pages/Mine/WritingCharts" / name
         CHART_SOURCES[rel] = rel
         CHART_FILES.append(rel)
-    TEMPLATE_FILES = set(CHART_FILES) | {TIME, TIME_DIALOG, DATE, ROOT / "Pages/Search/SearchPageMissing.cs"}
+    TEMPLATE_FILES = set(CHART_FILES) | {ROOT / "Pages/Search/SearchPageMissing.cs"}
     STATE_NAME = config['installer']['state_filename']
-    FRAMEWORKS = ';'.join(config['frameworks']['targets'])
-    keys = ('charts', 'calibration', 'achievements', 'time', 'date', 'frameworks', 'screenshot_limit', 'achievement_recalculate', 'media_sort', 'diary_share_actions', 'search_missing')
+    keys = ('charts', 'calibration', 'achievements', 'achievement_recalculate', 'media_sort', 'diary_share_actions', 'search_missing', 'frameworks')
     FEATURES = {str(i): (key, config['features'][key]) for i, key in enumerate(keys, 1)}
 
 
@@ -167,27 +165,6 @@ def parse_json_with_trailing_commas(text):
     return json.loads(''.join(chars))
 
 
-def windows_android_only(text, newline):
-    lines = text.splitlines(keepends=True)
-    f = CONFIG['frameworks']
-    original = re.compile(r'^(?P<indent>[ \t]*)<TargetFrameworks>' +
-                          re.escape(f['source_base']) + r'</TargetFrameworks>[ \t]*\r?\n?$')
-    conditional = re.compile(r'^[ \t]*<TargetFrameworks Condition="' +
-        re.escape("$([MSBuild]::IsOSPlatform('" + f['source_os'] + "'))") +
-        r'">' + re.escape('$(TargetFrameworks);' + f['source_windows']) +
-        r'</TargetFrameworks>[ \t]*\r?\n?$')
-    for i in range(len(lines) - 1):
-        match = original.fullmatch(lines[i])
-        if match and conditional.fullmatch(lines[i + 1]):
-            lines[i:i + 2] = [match['indent'] +
-                              f'<TargetFrameworks>{FRAMEWORKS}</TargetFrameworks>' + newline]
-            return ''.join(lines)
-    if len(re.findall(r'<TargetFrameworks(?:\s|>)', text)) == 1 and re.search(
-            rf'<TargetFrameworks>{re.escape(FRAMEWORKS)}</TargetFrameworks>', text):
-        return text
-    raise ValueError('目标框架声明已变化，无法安全替换，请检查 .csproj')
-
-
 def ask_project():
     default_project = CONFIG['installer']['default_project']
     while True:
@@ -260,36 +237,11 @@ def chart_menu(text, newline):
     return ''.join(lines)
 
 
-def increase_screenshot_limit(project):
-    matches = list((project / ROOT).rglob(CONFIG['screenshot']['filename']))
-
-    if len(matches) != 1:
-        raise ValueError('未找到唯一的 ScreenshotJSModule.cs，请检查上游结构')
-
-    path = matches[0]
-    data = path.read_bytes()
-
-    def expression(n):
-        return f'OpenReadStreamAsync(maxAllowedSize: {n:,})'.replace(',', '_').encode('ascii')
-    old = expression(CONFIG['screenshot']['old_max_bytes'])
-    new = expression(CONFIG['screenshot']['max_bytes'])
-    recognized = {old, new, *(expression(n) for n in CONFIG['screenshot']['previous_max_bytes'])}
-    found = [value for value in recognized if value in data]
-    if len(found) != 1 or data.count(found[0]) != 1:
-        raise ValueError('截图流读取代码已变化，请检查 old_max_bytes 和 previous_max_bytes')
-    return path, data.replace(found[0], new, 1)
-
-
-
 def prepare(project, package, selected):
     plan = {}
 
     def add(path, data):
         plan[path] = data
-
-    if 'screenshot_limit' in selected:
-        path, data = increase_screenshot_limit(project)
-        add(path, data)
 
     if 'charts' in selected:
         for rel in CHART_FILES:
@@ -346,8 +298,8 @@ def prepare(project, package, selected):
             add(project / LOCALE, encode(new, bom))
 
     if 'frameworks' in selected:
-        old, bom, nl = read_utf8(project / MAUI)
-        new = windows_android_only(old, nl)
+        old, bom, _ = read_utf8(project / MAUI)
+        new = adjust_target_frameworks(old)
         if new != old:
             add(project / MAUI, encode(new, bom))
 
@@ -359,9 +311,6 @@ def prepare(project, package, selected):
         add(path, data)
     if 'search_missing' in selected:
         for path, data in search_missing_changes.prepare(project, package, ROOT, read_utf8, encode):
-            add(path, data)
-    if 'diary_share_actions' in selected:
-        for path, data in screenshot_local_images.prepare(project, plan, read_utf8, encode):
             add(path, data)
     if 'achievement_recalculate' in selected:
         for path, data in achievement_recalculate.prepare_achievement_recalculate(

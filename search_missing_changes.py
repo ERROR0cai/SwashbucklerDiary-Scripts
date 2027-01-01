@@ -63,38 +63,63 @@ def replace_once(text, old, new, label):
     return text.replace(old, new, 1)
 
 
-def prepare(project, package, root, read_utf8, encode):
-    folder = root / "Pages/Search"
-    page, code = folder / "SearchPage.razor", folder / "SearchPage.razor.cs"
-    markup, bom, nl = read_utf8(project / page)
-    def normalize(s):
-        return s.replace("\n", nl)
-    # Remove the v16 entry, which was placed in a responsive toolbar.
-    old_chip = '<MChip Active="@(missingAttributes != MissingAttribute.None)" OnClick="OpenMissingAttributes">@I18n.T("Missing attributes")</MChip>'
-    old_button = '<div class="px-4 mb-2"><MButton Text="true" OnClick="OpenMissingAttributes">@I18n.T("Missing attributes")</MButton></div>'
-    for old in (old_chip, old_button):
+def patch_markup(markup, nl):
+    """Place entries inside the desktop navigation and mobile toolbar."""
+    import re
+
+    # Remove the entry previously inserted outside the responsive layout.
+    legacy = re.compile(
+        r'[ 	]*<div class="px-4 py-2" data-search-missing-entry>\s*'
+        r'<MButton Text="true" Color="primary" OnClick="OpenMissingAttributes">\s*'
+        r'@I18n\.T\("Missing attributes"\)\s*</MButton>\s*</div>[ 	]*(?:\r?\n)?'
+    )
+    markup = legacy.sub("", markup)
+    for old in (
+        '<MChip Active="@(missingAttributes != MissingAttribute.None)" OnClick="OpenMissingAttributes">@I18n.T("Missing attributes")</MChip>',
+        '<div class="px-4 mb-2"><MButton Text="true" OnClick="OpenMissingAttributes">@I18n.T("Missing attributes")</MButton></div>',
+    ):
         markup = markup.replace(old + nl, "").replace(old, "")
-    # Place the entry outside responsive content and the horizontally scrolling
-    # chip group so it remains visible on both desktop and mobile.
-    entry = ('<div class="px-4 py-2" data-search-missing-entry>' + nl +
-             '    <MButton Text="true" Color="primary" OnClick="OpenMissingAttributes">' +
-             '@I18n.T("Missing attributes")</MButton>' + nl + '</div>')
-    if entry not in markup:
-        if '<MultiSizeDisplay>' in markup:
-            anchor = '</MobileContent>' + nl + '</MultiSizeDisplay>'
-        else:
-            anchor = '</MToolbar>'
+
+    desktop = ('@* SearchMissingDesktopEntry *@' + nl +
+        '<CustomMButton Class="rounded" Block Tonal Color="primary" OnClick="OpenMissingAttributes">' + nl +
+        '    <wc-auto-scroll-text>@I18n.T("Missing attributes")</wc-auto-scroll-text>' + nl +
+        '</CustomMButton>')
+    mobile = ('@* SearchMissingMobileEntry *@' + nl +
+        '<MButton Text="true" Color="primary" OnClick="OpenMissingAttributes">' + nl +
+        '    @I18n.T("Missing attributes")' + nl +
+        '</MButton>')
+
+    if '@* SearchMissingDesktopEntry *@' not in markup:
+        pattern = r'(?m)^([ \t]*)<div class="nav-card__actions\b[^"]*"[^>]*>'
+        matches = list(re.finditer(pattern, markup))
+        if len(matches) != 1:
+            raise ValueError("无法定位新版搜索页桌面筛选操作区")
+        m = matches[0]
+        indent = m.group(1) + "    "
+        block = nl + indent + desktop.replace(nl, nl + indent)
+        markup = markup[:m.end()] + block + markup[m.end():]
+    if '@* SearchMissingMobileEntry *@' not in markup:
+        anchor = '<ExtensionContent>'
         if markup.count(anchor) != 1:
-            raise ValueError("搜索页面结构已变化，无法放置无属性筛选入口")
-        markup = markup.replace(anchor, anchor + nl + entry, 1)
+            raise ValueError("无法定位新版搜索页移动端工具栏")
+        markup = markup.replace(anchor, anchor + nl + '                ' +
+            mobile.replace(nl, nl + '                '), 1)
+
     dialog_start = '<CustomMDialog Value="showMissingAttributes"'
     if dialog_start in markup:
         start = markup.index(dialog_start)
         end = markup.index('</CustomMDialog>', start) + len('</CustomMDialog>')
-        markup = markup[:start] + normalize(DIALOG).strip() + markup[end:]
+        markup = markup[:start] + DIALOG.replace("\n", nl).strip() + markup[end:]
     else:
-        markup += nl + normalize(DIALOG)
-    yield project / page, encode(markup, bom)
+        markup += nl + DIALOG.replace("\n", nl)
+    return markup
+
+
+def prepare(project, package, root, read_utf8, encode):
+    folder = root / "Pages/Search"
+    page, code = folder / "SearchPage.razor", folder / "SearchPage.razor.cs"
+    markup, bom, nl = read_utf8(project / page)
+    yield project / page, encode(patch_markup(markup, nl), bom)
 
     text, bom, nl = read_utf8(project / code)
     text = replace_once(text, "private async Task ClearFilter()" + nl + "        {",

@@ -26,28 +26,22 @@
     ],
     "mine_page": "src/SwashbucklerDiary.Rcl/Pages/Mine/MinePage.razor.cs",
     "locale": "src/SwashbucklerDiary.Rcl/wwwroot/i18n/zh-CN.json",
-    "maui_project": "src/SwashbucklerDiary.Maui/SwashbucklerDiary.Maui.csproj",
     "achievement_page": "src/SwashbucklerDiary.Rcl/Pages/Mine/Achievement/AchievementPage.razor.cs",
     "achievement_data": "src/SwashbucklerDiary.Rcl/wwwroot/json/achievement/achievements.json",
-    "time_picker": "src/SwashbucklerDiary.Rcl/Components/MultiSize/MultiSizeTimePicker.razor",
-    "time_dialog": "src/SwashbucklerDiary.Rcl/Components/DialogComponents/TimePickerDialog.razor",
-    "date_picker": "src/SwashbucklerDiary.Rcl/Components/MultiSize/MultiSizeDatePicker.razor",
     "mine_page_markup": "src/SwashbucklerDiary.Rcl/Pages/Mine/MinePage.razor",
     "achievement_service": "src/SwashbucklerDiary.Rcl/Services/Data/AchievementService/AchievementService.cs",
-    "achievement_interface": "src/SwashbucklerDiary.Rcl/Services/Data/AchievementService/IAchievementService.cs"
+    "achievement_interface": "src/SwashbucklerDiary.Rcl/Services/Data/AchievementService/IAchievementService.cs",
+    "maui_project": "src/SwashbucklerDiary.Maui/SwashbucklerDiary.Maui.csproj"
   },
   "features": {
     "charts": "写作图表",
     "calibration": "成就篇数校准",
     "achievements": "个性化成就及中文翻译",
-    "time": "时间选择器",
-    "date": "日期选择器",
-    "frameworks": "Android 和 Windows 目标框架",
-    "screenshot_limit": "截图流读取上限",
     "achievement_recalculate": "长按成就重新计算篇数和字数成就",
     "media_sort": "媒体库按添加时间或日记时间排序",
-    "diary_share_actions": "日记分享扩展与 Windows 本地图片截图修复",
-    "search_missing": "搜索未设置的属性"
+    "diary_share_actions": "日记分享扩展",
+    "search_missing": "搜索未设置的属性",
+    "frameworks": "Android 和 Windows 目标框架"
   },
   "publish": {
     "project_file": "src\\SwashbucklerDiary.Maui\\SwashbucklerDiary.Maui.csproj",
@@ -75,23 +69,6 @@
         "-p:PublishReadyToRunComposite=false"
       ]
     }
-  },
-  "frameworks": {
-    "source_base": "net10.0-android;net10.0-ios;net10.0-maccatalyst",
-    "source_windows": "net10.0-windows10.0.19041.0",
-    "source_os": "windows",
-    "targets": [
-      "net10.0-android",
-      "net10.0-windows10.0.19041.0"
-    ]
-  },
-  "screenshot": {
-    "filename": "ScreenshotJSModule.cs",
-    "old_max_bytes": 10000000,
-    "max_bytes": 50000000,
-    "previous_max_bytes": [
-      50000000
-    ]
   },
   "charts": {
     "menu": {
@@ -487,10 +464,5 @@
       "steps": 3000
     },
     "merge_other_kinds": false
-  },
-  "pickers": {
-    "mobile_landscape": false,
-    "desktop_landscape": true,
-    "time_format": "TimeFormat.Hr24"
   }
 }
