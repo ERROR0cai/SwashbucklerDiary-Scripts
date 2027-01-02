@@ -41,7 +41,9 @@
     "media_sort": "媒体库按添加时间或日记时间排序",
     "diary_share_actions": "日记分享扩展",
     "search_missing": "搜索未设置的属性",
-    "frameworks": "Android 和 Windows 目标框架"
+    "frameworks": "Android 和 Windows 目标框架",
+    "paragraph_indent": "图文段落首行缩进修复",
+    "location_list": "位置列表加载修复"
   },
   "publish": {
     "project_file": "src\\SwashbucklerDiary.Maui\\SwashbucklerDiary.Maui.csproj",

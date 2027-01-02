@@ -15,6 +15,8 @@ import achievement_recalculate
 import media_share_changes
 from frameworks_changes import adjust_target_frameworks
 import search_missing_changes
+import paragraph_indent_changes
+import location_list_changes
 from extra_changes import merge_locale, prepare_extra_changes
 from config_runtime import load_config, render_chart_template, cs_string
 
@@ -36,7 +38,7 @@ def configure(config):
         CHART_FILES.append(rel)
     TEMPLATE_FILES = set(CHART_FILES) | {ROOT / "Pages/Search/SearchPageMissing.cs"}
     STATE_NAME = config['installer']['state_filename']
-    keys = ('charts', 'calibration', 'achievements', 'achievement_recalculate', 'media_sort', 'diary_share_actions', 'search_missing', 'frameworks')
+    keys = ('charts', 'calibration', 'achievements', 'achievement_recalculate', 'media_sort', 'diary_share_actions', 'search_missing', 'frameworks', 'paragraph_indent', 'location_list')
     FEATURES = {str(i): (key, config['features'][key]) for i, key in enumerate(keys, 1)}
 
 
@@ -315,6 +317,12 @@ def prepare(project, package, selected):
     if 'achievement_recalculate' in selected:
         for path, data in achievement_recalculate.prepare_achievement_recalculate(
                 project, read_utf8, encode, plan):
+            add(path, data)
+    if 'paragraph_indent' in selected:
+        for path, data in paragraph_indent_changes.prepare(project, package, ROOT, read_utf8, encode):
+            add(path, data)
+    if 'location_list' in selected:
+        for path, data in location_list_changes.prepare(project, ROOT, read_utf8, encode):
             add(path, data)
     return plan
 
